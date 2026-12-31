@@ -823,3 +823,15 @@ form input {
     transform: translate(-50%, -50%);
   }
 }
+.brand small {
+  display: block;
+  font-weight: 450;
+  font-size: clamp(12px, 1vw, 16px);
+  letter-spacing: -0.02em;
+  color: #d6d3cf;
+}
+@media (max-width: 380px) {
+  .home .library { padding: 0 9px; gap: 4px; }
+  .home .library svg { display: none; }
+  .brand small { font-size: 11px; }
+}

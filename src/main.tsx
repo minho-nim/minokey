@@ -497,11 +497,11 @@ function App() {
                 <path d="M10 6Q11 3 15 3H31Q35 3 36 6L43 27Q44 33 38 33H8Q2 33 3 27Z" />
                 <path d="M10 6Q10 10 15 10H31Q36 10 36 6" />
               </svg>
-              키보드 선택
+              <span className="brand">미노키 <small>취향대로 꾸미고, 마음껏 두드려요.</small></span>
             </h1>
             {libraryButton}
           </header>
-          <main className="gallery">
+          <main className="gallery" aria-label="키보드 선택">
             {boards.map((b, i) => (
               <button key={b.name} className="product" onClick={() => visit(i)}>
                 <Preview i={i} />
