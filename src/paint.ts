@@ -1,6 +1,6 @@
 import { boards, sets, layout, stem, W, H, type Design } from "./data";
 const image = new Image();
-image.src = "/tray.png";
+image.src = import.meta.env.BASE_URL + "tray.png";
 export const ready = image.decode();
 type C = CanvasRenderingContext2D;
 function canvas(w = W, h = H) {
