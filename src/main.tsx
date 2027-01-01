@@ -189,7 +189,34 @@ async function writeLibrary(values: Saved[]) {
 function current() {
   return boards.findIndex((_, i) => location.hash === "#/keyboard/" + i);
 }
+const desks = {
+  fabric: "패브릭 매트",
+  oak: "원목 책상",
+  white: "화이트 데스크",
+} as const;
+type Desk = keyof typeof desks;
+const deskKey = "minokey-desk";
+function initialDesk(): Desk {
+  try {
+    const stored = localStorage.getItem(deskKey);
+    if (stored === "white" || stored === "oak") return stored;
+  } catch {
+    /* Storage may be unavailable in private browsing. */
+  }
+  return "fabric";
+}
 function App() {
+  const [desk, setDesk] = useState(initialDesk);
+  function switchDesk(value: Desk) {
+    setDesk(value);
+    open("");
+    try {
+      localStorage.setItem(deskKey, value);
+    } catch {
+      tell("이 창에서만 배경을 유지해요");
+    }
+  }
+
   const { zoom, toggle } = useZoom();
   const [picker, expand] = useState(false);
   const [category, tab] = useState(1);
@@ -557,6 +584,17 @@ function App() {
       {vol ? <Volume2 /> : <VolumeX />}
     </button>
   );
+  const deskButton = (
+    <button
+      className="deskButton"
+      aria-label="배경 선택"
+      title={"배경 선택 · " + desks[desk]}
+      onClick={() => open("배경 선택")}
+    >
+      <i data-desk={desk} />
+      배경
+    </button>
+  );
   const libraryButton = (
     <button
       aria-label="보관함"
@@ -581,13 +619,17 @@ function App() {
             entry.current?.focus({ preventScroll: true });
         }
       }}
+      data-desk={desk}
       className={"app " + (board ? "detail" : "home")}
     >
       {!board ? (
         <>
           <header>
             <Brand />
-            {libraryButton}
+            <div className="group actions">
+              {deskButton}
+              {libraryButton}
+            </div>
           </header>
           <main className="gallery">
             <div className="intro">
@@ -648,11 +690,15 @@ function App() {
                 </button>
               ))}
             </div>
-            <button className="zoom" aria-pressed={zoom} onClick={toggle}>
-              <ZoomIn />
-              확대
-            </button>
+            <div className="mobileDesks">
+              {deskButton}
+              <button className="zoom" aria-pressed={zoom} onClick={toggle}>
+                <ZoomIn />
+                확대
+              </button>
+            </div>
             <div className="group actions">
+              {deskButton}
               <button
                 className="inspectButton"
                 aria-label="3D 보기"
@@ -989,6 +1035,26 @@ function App() {
       )}
       {panel && (
         <Modal title={panel} close={() => open("")}>
+          {panel === "배경 선택" && (
+            <div className="deskChoices">
+              {(Object.keys(desks) as Desk[]).map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={desk === value}
+                  onClick={() => switchDesk(value)}
+                >
+                  <span data-desk={value}>
+                    <Preview
+                      i={board ? index : 5}
+                      d={board ? design : factory}
+                    />
+                  </span>
+                  {desks[value]}
+                  {desk === value && <Check />}
+                </button>
+              ))}
+            </div>
+          )}
           {panel === "3D 보기" && layers && (
             <React.Suspense fallback={<p>3D 키보드 준비 중…</p>}>
               <Inspect index={index} layers={layers} design={design} />

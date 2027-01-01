@@ -14,6 +14,7 @@ Node 22.12 이상에서 `npm ci` 후 `npm run dev`로 시작한다. `npm run bui
 - `python tests/smoke.py gpu`는 소프트웨어 WebGL에서도 Three.js 경로를 요청한다.
 - `python tests/keyboard.py`는 숫자 키로 모델을 연 뒤 동시 입력, 메뉴 이동, 글 입력과 키캡 교체를 확인한다.
 - `python tests/mobile.py`는 모바일 확대 영역 이동, 터치 입력, 키캡 교체와 확대 설정 유지를 확인한다.
+- `python tests/desks.py`는 세 배경과 선택 유지, 키캡 교체 및 3D 보기 연동을 확인한다.
 - `python tests/orbit.py`는 3D 보기에서 마우스·터치·방향키 회전과 닫은 후 타건을 확인한다. 3D 보기는 WebGL 2를 사용하며 밑면과 포트는 공통 디자인이다.
 - `python tests/aula.py`는 독거미 F75 노브와 F99 숫자패드, 모바일 확대 및 키 배치를 확인한다.
 - `python tests/models.py`는 소프트웨어 렌더링 모드에서 모델별 터치와 동시 입력을 확인한다.

@@ -21,15 +21,32 @@ body {
 body {
   min-width: 300px;
 }
-body:before {
+[data-desk="fabric"] {
+  --surface:
+    radial-gradient(ellipse at 43% 26%, #ffffff0d, transparent 66%, #05040766)
+      center/cover,
+    var(--mat) center/240px #232329;
+}
+[data-desk="oak"] {
+  --surface:
+    radial-gradient(ellipse at 37% 22%, #ffefcf40, transparent 55%, #471c0436)
+      center/cover,
+    url("/oak.webp") center/cover #c28f61;
+}
+[data-desk="white"] {
+  --surface: radial-gradient(
+    ellipse at 36% 20%,
+    #fff 0%,
+    #f6f6f4 44%,
+    #dedfdf 100%
+  );
+}
+.app:before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(ellipse at 43% 26%, #ffffff0d, transparent 66%, #05040766),
-    var(--mat);
-  background-size: cover, 240px;
+  background: var(--surface);
 }
 button,
 select,
@@ -1110,9 +1127,7 @@ dialog[aria-label="3D 보기"] {
   width: min(96vw, 1460px);
   max-width: 96vw;
   max-height: 96dvh;
-  background:
-    radial-gradient(ellipse at 50% 45%, #3b3a3b44, #13131680), var(--mat);
-  background-size: cover, 240px;
+  background: var(--surface);
 }
 dialog[aria-label="3D 보기"]::backdrop {
   background: #050509de;
@@ -1210,5 +1225,198 @@ dialog[aria-label="3D 보기"] h2 {
   }
   .orbitHelp {
     display: none;
+  }
+}
+.mobileDesks {
+  display: none;
+}
+.deskButton {
+  border-color: var(--line);
+  gap: 7px;
+}
+.deskButton i {
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid #ffffff52;
+}
+.deskButton i[data-desk="fabric"] {
+  background-size: cover, 156px;
+  filter: brightness(1.7);
+}
+.deskButton i[data-desk="oak"] {
+  background-size: cover, 450px;
+}
+dialog[aria-label="배경 선택"] {
+  width: min(94%, 800px);
+}
+.deskChoices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.deskChoices button {
+  flex-direction: column;
+  position: relative;
+  padding: 5px 5px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  gap: 12px;
+  min-width: 0;
+}
+.deskChoices span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.55;
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 6%;
+}
+.deskChoices .preview {
+  width: 100%;
+  min-width: 0;
+}
+.deskChoices svg {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1e1915;
+  stroke-width: 3;
+}
+.deskChoices [aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #ffbc5612;
+}
+.app:not([data-desk="fabric"])
+  :is(.gallery, .gallery .brandName, .gallery p, .product span, .orbitHelp) {
+  color: #242124;
+}
+.app[data-desk="oak"]
+  :is(.gallery, .gallery .brandName, .gallery p, .product span, .orbitHelp) {
+  color: #21160c;
+}
+.app:not([data-desk="fabric"]) .intro h1:after {
+  background: #9e4b16;
+}
+.app:not([data-desk="fabric"]) .sample {
+  border-color: #33211260;
+  background: #fff3;
+}
+.app:not([data-desk="fabric"]) .sample:hover {
+  background: #fffa;
+}
+.app:not([data-desk="fabric"]) .keyboard {
+  box-shadow:
+    0 4px 4px #27190e55,
+    0 18px 25px #27190e38;
+}
+.app:not([data-desk="fabric"]) .inspect canvas {
+  filter: drop-shadow(0 14px 10px #38271f33);
+}
+@media (max-width: 1300px) {
+  .detail .library span,
+  .detail .library small {
+    display: none;
+  }
+  .detail .actions {
+    gap: 5px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .detail .actions button {
+    padding-inline: 7px;
+  }
+  .detail .deskButton i,
+  .detail .inspectButton svg {
+    display: none;
+  }
+  .modes button {
+    width: 92px;
+  }
+  .detail .save {
+    min-width: 52px;
+  }
+}
+@media (max-width: 760px) {
+  .detail .actions .deskButton {
+    display: none;
+  }
+  .mobileDesks {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mobileDesks button {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .mobileDesks .deskButton i {
+    width: 16px;
+    height: 16px;
+  }
+  .home .actions {
+    gap: 6px;
+  }
+  .home .actions button {
+    padding: 0 10px;
+  }
+  .deskChoices {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .deskChoices button {
+    flex-direction: row;
+    padding: 5px;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .deskChoices span {
+    width: 47%;
+    aspect-ratio: 2;
+    padding: 3%;
+  }
+  .deskChoices svg {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  dialog[aria-label="배경 선택"] .sheet {
+    padding: 14px;
+  }
+}
+@media (max-width: 375px) {
+  .home .library svg,
+  .mobileDesks .zoom svg {
+    display: none;
+  }
+  .mobileDesks button {
+    padding-inline: 6px;
+  }
+  .modes button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 345px) {
+  .deskChoices button {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .deskChoices svg {
+    width: 20px;
+    height: 20px;
+    right: 7px;
+  }
+  .home .actions button {
+    padding-inline: 6px;
+    gap: 5px;
   }
 }
