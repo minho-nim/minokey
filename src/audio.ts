@@ -58,11 +58,12 @@ export function sound(
   const big =
     code === "Space" ||
     code === "Enter" ||
+    code === "NumpadEnter" ||
     code === "Backspace" ||
     code.startsWith("Shift");
   s.buffer = bank[up ? 7 : sw];
   s.playbackRate.value =
-    [1.02, 1.14, 0.88, 0.93, 1.09, 0.97][board] *
+    [1.02, 1.14, 0.88, 0.93, 1.09, 0.97, 1.06, 0.91][board] *
     (up ? 1.3 : 1) *
     (code === "Space" ? 0.65 : big ? 0.82 : 1) *
     (0.97 + Math.random() * 0.06);

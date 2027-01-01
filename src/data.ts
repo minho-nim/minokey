@@ -1,41 +1,63 @@
 export const boards = [
   {
-    name: "Keychron V3 Max",
+    brand: "키크론_Keychron",
+    model: "V3 Max",
     shell: "#26272b",
     cap: ["#474b53", "#24252b", "#dc4336"],
     sw: 0,
   },
   {
-    name: "DROP CTRL",
+    brand: "드롭_DROP",
+    model: "CTRL",
     shell: "#555962",
     cap: ["#a6aebc", "#414752", "#7f8897"],
     sw: 1,
   },
   {
-    name: "MonsGeek M3",
+    brand: "몬스긱_MonsGeek",
+    model: "M3",
     shell: "#c5c6c9",
     cap: ["#eeece7", "#333439", "#25262a"],
     sw: 2,
   },
   {
-    name: "LUMINKEY80 V1",
+    brand: "루민키_LUMINKEY",
+    model: "80 V1",
     shell: "#e2d7bd",
     cap: ["#f4ead5", "#b8ad98", "#dfa949"],
     sw: 0,
   },
   {
-    name: "Ducky One 3 TKL",
+    brand: "더키_Ducky",
+    model: "One 3 TKL",
     shell: "#f8f7f5",
     cap: ["#fefeff", "#f5f6fc", "#ffffff"],
     sw: 3,
   },
   {
-    name: "AULA F87 Pro",
+    brand: "독거미_AULA",
+    model: "F87 Pro",
     shell: "#eeeae2",
     cap: ["#faf6eb", "#c4c4c6", "#a6c7e5"],
     sw: 4,
   },
-];
+  {
+    brand: "독거미_AULA",
+    model: "F75",
+    shell: "#e2dfd8",
+    cap: ["#f7f4ec", "#b5c2ce", "#262835"],
+    sw: 4,
+    width: 1624,
+  },
+  {
+    brand: "독거미_AULA",
+    model: "F99",
+    shell: "#b5b2ac",
+    cap: ["#dfddd7", "#aba9a4", "#363638"],
+    sw: 4,
+    width: 1960,
+  },
+].map((board) => ({ ...board, name: board.brand + " " + board.model }));
 export const switches = ["적축", "갈축", "청축", "저소음 적축", "회목축"];
 export const stem = ["#d44d46", "#a16645", "#418eda", "#ce8286", "#777578"];
 export const sets = [
@@ -73,23 +95,25 @@ export type Key = {
   x: number;
   y: number;
   w: number;
+  h: number;
   mod: boolean;
 };
 export const W = 1840,
   H = 674;
 export const keys: Key[] = [];
-function row(y: number, items: string, x = 44) {
+function row(y: number, items: string, x = 44, target = keys) {
   for (const item of items.split(" ")) {
-    const [code, a, b] = item.split(":");
+    const [code, a, b, height] = item.split(":");
     const w = Number(b || 1) * 96;
     if (code !== "_")
-      keys.push({
+      target.push({
+        h: Number(height || 1) * 96,
         code,
         label: (a || code).replaceAll("~s", " ").replaceAll("^n", "\n"),
         x,
         y,
         w,
-        mod: !/^(Key|Digit|Space|Backquote|Minus|Equal|Bracket|Backslash|Semicolon|Quote|Comma|Period|Slash)/.test(
+        mod: !/^(Numpad(?!Enter)|Key|Digit|Space|Backquote|Minus|Equal|Bracket|Backslash|Semicolon|Quote|Comma|Period|Slash)/.test(
           code,
         ),
       });
@@ -143,6 +167,57 @@ const knobLayout = keys.map((k) => {
   const n = Number(k.code.slice(1)) - 1;
   return { ...k, x: 188 + n * 96 + Math.floor(n / 4) * 24 };
 });
+
+// Both compact boards share the ANSI letter block through the slash key.
+const lettersBlock = keys.filter(
+  (k) => k.y >= 153 && k.y < 537 && k.x < 1484 && k.code !== "ShiftRight",
+);
+const f75 = [...lettersBlock];
+row(
+  36,
+  "Escape:Esc _:x:1 F1 F2 F3 F4 _:x:0.375 F5 F6 F7 F8 _:x:0.375 F9 F10 F11 F12",
+  44,
+  f75,
+);
+row(153, "Delete:Del", 1484, f75);
+row(249, "PageUp:PgUp", 1484, f75);
+row(345, "PageDown:PgDn", 1484, f75);
+row(441, "ShiftRight:Shift:1.75 ArrowUp:↑ End", 1220, f75);
+row(
+  537,
+  "ControlLeft:Ctrl:1.25 MetaLeft:Win:1.25 AltLeft:Alt:1.25 Space:~s:6.25 Fn::1.25 ControlRight:Ctrl:1.25 _:x:0.5 ArrowLeft:← ArrowDown:↓ ArrowRight:→",
+  44,
+  f75,
+);
+const f99 = [...lettersBlock];
+row(
+  36,
+  "Escape:Esc _:x:0.25 F1 F2 F3 F4 _:x:0.25 F5 F6 F7 F8 _:x:0.25 F9 F10 F11 F12 _:x:0.25 Delete:Del _:x:0.5 Home End PageUp:PgUp PageDown:PgDn",
+  44,
+  f99,
+);
+row(441, "ShiftRight:Shift:1.75", 1220, f99);
+row(
+  537,
+  "ControlLeft:Ctrl:1.25 MetaLeft:Win:1.25 AltLeft:Alt:1.25 Space:~s:6.25 AltRight:Alt Fn ControlRight:Ctrl",
+  44,
+  f99,
+);
+row(453, "ArrowUp:↑", 1412, f99);
+row(549, "ArrowLeft:← ArrowDown:↓ ArrowRight:→", 1316, f99);
+row(
+  153,
+  "NumLock:Lock NumpadDivide:/ NumpadMultiply:* NumpadSubtract:-",
+  1532,
+  f99,
+);
+row(249, "Numpad7:7 Numpad8:8 Numpad9:9 NumpadAdd:+:1:2", 1532, f99);
+row(345, "Numpad4:4 Numpad5:5 Numpad6:6", 1532, f99);
+row(441, "Numpad1:1 Numpad2:2 Numpad3:3 NumpadEnter:Enter:1:2", 1532, f99);
+row(537, "Numpad0:0 NumpadDecimal:.", 1628, f99);
 export function layout(i: number) {
-  return i === 0 ? knobLayout : keys;
+  return i === 0 ? knobLayout : i === 6 ? f75 : i === 7 ? f99 : keys;
+}
+export function boardWidth(i: number) {
+  return boards[i]?.width ?? W;
 }

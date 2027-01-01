@@ -21,7 +21,7 @@ with sync_playwright() as p:
 
     keys.press('6')
     page.wait_for_selector('.individual')
-    assert page.inner_text('h1') == 'AULA F87 Pro'
+    assert ' '.join(page.inner_text('h1').split()) == '독거미_AULA F87 Pro'
     keys.down('a')
     keys.down('s')
     assert page.locator('.individual .down').count() == 2

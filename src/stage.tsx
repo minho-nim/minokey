@@ -6,7 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { layout, W, H, type Design } from "./data";
+import { layout, H, type Design } from "./data";
 import type { paint } from "./paint";
 import gsap from "gsap";
 const Mesh = lazy(() => import("./mesh"));
@@ -58,6 +58,7 @@ export type RenderProps = {
   design: Design;
 };
 function Flat({ layers, bus, index }: RenderProps) {
+  const W = layers.base.width;
   const ref = useRef<HTMLCanvasElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -67,11 +68,11 @@ function Flat({ layers, bus, index }: RenderProps) {
     const elements = new Map<string, HTMLElement>();
     const group = holder.current!;
     group.replaceChildren();
-    for (const { x, y, w, code } of layout(index)) {
+    for (const { x, y, w, h, code } of layout(index)) {
       const key = document.createElement("canvas");
       key.width = w;
-      key.height = 96;
-      key.getContext("2d")!.drawImage(layers.caps, x, y, w, 96, 0, 0, w, 96);
+      key.height = h;
+      key.getContext("2d")!.drawImage(layers.caps, x, y, w, h, 0, 0, w, h);
       key.style.cssText =
         "position:absolute;top:" +
         (y / H) * 100 +
@@ -80,7 +81,7 @@ function Flat({ layers, bus, index }: RenderProps) {
         "%;width:" +
         (w / W) * 100 +
         "%;height:" +
-        (96 / H) * 100 +
+        (h / H) * 100 +
         "%";
       group.append(key);
       elements.set(code, key);

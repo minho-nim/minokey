@@ -15,8 +15,8 @@ with sync_playwright() as p:
         print(page.evaluate('[innerWidth,innerHeight,document.body.scrollHeight]'))
 
     page.goto('http://localhost:3000/')
-    tap('AULA F87 Pro 합성음 미리 듣기')
-    tap('AULA F87 Pro')
+    tap('독거미_AULA F87 Pro 합성음 미리 듣기')
+    tap('독거미_AULA F87 Pro')
     page.wait_for_selector('.overview')
     page.wait_for_timeout(400)
     assert page.locator('.viewport').bounding_box()['height'] < 200

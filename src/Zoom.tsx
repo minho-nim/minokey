@@ -5,7 +5,7 @@ import {
   type ReactNode,
   type PointerEvent,
 } from "react";
-import { W, H } from "./data";
+import { H } from "./data";
 import type { paint } from "./paint";
 
 export function useZoom() {
@@ -48,6 +48,7 @@ export function Zoom({
   layers: ReturnType<typeof paint>;
   children: ReactNode;
 }) {
+  const W = layers.base.width;
   const ref = useRef<HTMLCanvasElement>(null);
   const [pos, move] = useState({ x: 350, y: 236 });
   useLayoutEffect(() => {

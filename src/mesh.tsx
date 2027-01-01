@@ -1,7 +1,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { useMemo, useLayoutEffect } from "react";
 import * as T from "three";
-import { W, H, layout, type Design } from "./data";
+import { H, layout, type Design } from "./data";
 import type { RenderProps } from "./stage";
 function texture(source: HTMLCanvasElement) {
   const tex = new T.CanvasTexture(source);
@@ -21,7 +21,7 @@ function surfaces(index: number, design: Design) {
     heights: number[] = [];
   for (const k of ls) {
     const p = design.points[k.code];
-    rects.push(k.x, H - k.y - 96, k.w, 96);
+    rects.push(k.x, H - k.y - k.h, k.w, k.h);
     heights.push(p === -1 ? 0 : p >= 9 ? 59 : 32);
   }
   geo.setAttribute(
@@ -42,6 +42,7 @@ function surfaces(index: number, design: Design) {
   return geo;
 }
 function Model({ index, design, layers, bus }: RenderProps) {
+  const W = layers.base.width;
   const invalidate = useThree((s) => s.invalidate);
   const scene = useMemo(() => {
     const geometry = surfaces(index, design);

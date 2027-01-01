@@ -6,11 +6,11 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto("http://localhost:3000/")
-    for i in [5,4,3,2,1,0]:
+    for i in reversed(range(8)):
         page.locator('.product').nth(i).evaluate('el=>el.click()')
         page.wait_for_selector('.target')
         count = page.locator('.target').count()
-        assert count == (88 if i==0 else 87)
+        assert count == [88,87,87,87,87,87,81,99][i]
         print(page.inner_text('h1'), count)
         page.locator('.choose').click()
         page.get_by_role('button',name='갈축',exact=True).click()

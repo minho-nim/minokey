@@ -1059,3 +1059,43 @@ button {
     box-shadow: 0 2px 0 #111;
   }
 }
+.product .preview {
+  aspect-ratio: 2.4;
+  object-fit: contain;
+}
+.product .brandName,
+.title h1 small {
+  display: block;
+  color: #d7d4ce;
+  letter-spacing: 0;
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-weight: 500;
+}
+.product .brandName {
+  margin-top: 10px;
+}
+.product strong {
+  margin: 2px 0;
+}
+.title h1 {
+  line-height: 1.35;
+}
+@media (min-width: 1081px) {
+  .title h1 small {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .gallery {
+    row-gap: 3svh;
+  }
+  .product .brandName {
+    margin-top: 6px;
+  }
+  .product strong {
+    font-size: 15px;
+  }
+  .title h1 small {
+    font-size: 11px;
+  }
+}

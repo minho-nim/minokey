@@ -16,7 +16,7 @@ with sync_playwright() as p:
   page.screenshot(path='/tmp/k'+name+'.png', full_page=True)
  def btn(s):page.get_by_role('button',name=s,exact=True).click()
  snap("home")
- btn('AULA F87 Pro')
+ btn('독거미_AULA F87 Pro')
  page.wait_for_timeout(600)
  snap('board')
  btn("입력창")

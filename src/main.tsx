@@ -27,7 +27,7 @@ import { get, set } from "idb-keyval";
 import {
   boards,
   layout,
-  W,
+  boardWidth,
   H,
   empty,
   switches,
@@ -51,7 +51,14 @@ function Preview({ i, d = factory }: { i: number; d?: Design }) {
   useLayoutEffect(() => {
     thumb(ref.current!, i, d);
   }, [i, d]);
-  return <canvas className="preview" ref={ref} width={1104} height={405} />;
+  return (
+    <canvas
+      className="preview"
+      ref={ref}
+      width={Math.round(boardWidth(i) * 0.6)}
+      height={405}
+    />
+  );
 }
 function Cap({ id }: { id: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -299,6 +306,7 @@ function App() {
     }
   }
   const board = boards[index];
+  const W = boardWidth(index);
   const vacant = Object.keys(design.points).filter(
     (code) => design.points[code] === -1,
   );
@@ -330,7 +338,7 @@ function App() {
           e.isComposing
         )
           return;
-        if (/^[1-6]$/.test(e.key)) {
+        if (/^[1-9]$/.test(e.key) && Number(e.key) <= boards.length) {
           e.preventDefault();
           visit(Number(e.key) - 1);
         }
@@ -389,6 +397,7 @@ function App() {
       }
       if (
         e.key !== "Tab" &&
+        e.code !== "NumLock" &&
         (!input || /^F[0-9]+$/.test(e.code) || e.key === "ContextMenu")
       )
         e.preventDefault();
@@ -451,7 +460,7 @@ function App() {
         el.focus();
         if (k.code === "Backspace")
           el.value = Array.from(el.value).slice(0, -1).join("");
-        else if (k.code === "Enter") el.value = "";
+        else if (k.code === "Enter" || k.code === "NumpadEnter") el.value = "";
         else if (!k.mod)
           el.value = (el.value + k.label[0].toLowerCase()).slice(-250);
         el.scrollLeft = el.scrollWidth;
@@ -592,9 +601,10 @@ function App() {
                   onClick={() => visit(i)}
                 >
                   <Preview i={i} />
+                  <small className="brandName">{b.brand}</small>
                   <strong>
                     <kbd className="shortcut">{i + 1}</kbd>
-                    {b.name}
+                    {b.model}
                   </strong>
                   <span>
                     <i style={{ background: stem[b.sw] }} />
@@ -621,7 +631,9 @@ function App() {
               <button className="icon" aria-label="목록으로" onClick={back}>
                 <ArrowLeft />
               </button>
-              <h1>{board.name}</h1>
+              <h1>
+                <small>{board.brand}</small> {board.model}
+              </h1>
             </div>
             <div className="segment modes">
               {["타건", "키캡 교체"].map((s, i) => (
@@ -670,6 +682,7 @@ function App() {
             <Zoom active={zoom} layers={layers!}>
               <div
                 className="keyboard"
+                style={{ aspectRatio: W / H }}
                 key={index}
                 onPointerMove={(e) => {
                   const a = drag.current;
@@ -687,15 +700,15 @@ function App() {
                   design={design}
                   bus={bus}
                 />
-                {index === 0 && (
+                {(index === 0 || index === 6) && (
                   <button
                     className="target"
                     aria-label="볼륨 노브"
                     title="클릭으로 음소거 · 휠로 음량 변경"
                     style={{
-                      left: "75.3%",
+                      left: index === 6 ? "90.7%" : "75.3%",
                       top: "4.5%",
-                      width: "5.7%",
+                      width: index === 6 ? "7.3%" : "5.7%",
                       height: "15.6%",
                       borderRadius: "50%",
                     }}
@@ -726,7 +739,7 @@ function App() {
                       left: (k.x / W) * 100 + "%",
                       top: (k.y / H) * 100 + "%",
                       width: (k.w / W) * 100 + "%",
-                      height: (96 / H) * 100 + "%",
+                      height: (k.h / H) * 100 + "%",
                     }}
                     onPointerDown={(e) => start(e, k)}
                   />
@@ -738,7 +751,8 @@ function App() {
                     className={"tool " + tool.kind}
                     style={{
                       left: ((tool.key.x + tool.key.w / 2) / W) * 100 + "%",
-                      top: ((tool.key.y + 48) / H) * 100 + "%",
+                      width: (96 / W) * 100 + "%",
+                      top: ((tool.key.y + tool.key.h / 2) / H) * 100 + "%",
                       marginTop: -tool.dy + "px",
                     }}
                   >
@@ -748,9 +762,13 @@ function App() {
                     ) : (
                       <canvas
                         className="lifted"
-                        style={{ width: (tool.key.w / 96) * 100 + "%" }}
+                        style={{
+                          width: (tool.key.w / 96) * 100 + "%",
+                          height: (tool.key.h / 96) * 100 + "%",
+                          top: ((96 - tool.key.h) / 192) * 100 + "%",
+                        }}
                         width={tool.key.w}
-                        height={96}
+                        height={tool.key.h}
                         ref={(el) => {
                           if (el) {
                             const { x, y, w } = tool.key;
@@ -763,11 +781,11 @@ function App() {
                               x,
                               y,
                               w,
-                              96,
+                              tool.key.h,
                               0,
                               0,
                               w,
-                              96,
+                              tool.key.h,
                             );
                           }
                         }}
@@ -894,21 +912,23 @@ function App() {
               <section className="dock audio">
                 {picker && (
                   <div className="picker">
-                    {(index === 5 ? [4, 0, 1, 2, 3] : [0, 1, 2, 3]).map((i) => (
-                      <button
-                        key={i}
-                        aria-pressed={i === sw}
-                        onClick={() => {
-                          switchTo(i);
-                          sound(index, i, vol, "KeyA");
-                          expand(false);
-                        }}
-                      >
-                        <SwitchIcon id={i} />
-                        {switches[i]}
-                        {i === sw && <Check />}
-                      </button>
-                    ))}
+                    {(board.sw === 4 ? [4, 0, 1, 2, 3] : [0, 1, 2, 3]).map(
+                      (i) => (
+                        <button
+                          key={i}
+                          aria-pressed={i === sw}
+                          onClick={() => {
+                            switchTo(i);
+                            sound(index, i, vol, "KeyA");
+                            expand(false);
+                          }}
+                        >
+                          <SwitchIcon id={i} />
+                          {switches[i]}
+                          {i === sw && <Check />}
+                        </button>
+                      ),
+                    )}
                   </div>
                 )}
                 <div className="controls">

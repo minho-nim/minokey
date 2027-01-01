@@ -1,9 +1,9 @@
-import { boards, sets, layout, stem, W, H, type Design } from "./data";
+import { boards, sets, layout, stem, boardWidth, H, type Design } from "./data";
 const image = new Image();
 image.src = import.meta.env.BASE_URL + "tray.png";
 export const ready = image.decode();
 type C = CanvasRenderingContext2D;
-function canvas(w = W, h = H) {
+function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -98,9 +98,10 @@ export function paint(index: number, design: Design, sw: number) {
   const board = boards[index],
     shell = board.shell,
     colors = sets[design.set]?.cap || board.cap;
-  const base = canvas(),
-    caps = canvas();
-  const radius = [37, 24, 30, 33, 30, 41][index];
+  const W = boardWidth(index);
+  const base = canvas(W, H),
+    caps = canvas(W, H);
+  const radius = [37, 24, 30, 33, 30, 41, 36, 32][index];
   box(
     base,
     0,
@@ -138,23 +139,50 @@ export function paint(index: number, design: Design, sw: number) {
     for (let i = 0; i < 3; i++)
       box(base, 1544 + i * 44, 380, 14, 9, 4, i ? "#191919" : "#fd784f");
   }
+  if (index === 6) {
+    box(base, 178, 48, 9, 70, 4, "#b8d6fe");
+    shadow(base, 0.48, 9, 5);
+    box(
+      base,
+      1473,
+      24,
+      119,
+      119,
+      60,
+      grad(base, 24, 119, "#fefefe", "#77797e"),
+    );
+    shadow(base);
+    box(
+      base,
+      1480,
+      31,
+      105,
+      105,
+      53,
+      grad(base, 31, 105, "#c4c5c7", "#fafaf8"),
+    );
+    box(base, 1530, 34, 5, 16, 2, "#727885");
+  }
+  if (index === 7) box(base, 1503, 96, 9, 145, 4, "#272627");
   if (index === 5)
     box(base, 1514, 380, 277, 7, 3, grad(base, 380, 7, "#9aa1ab", "#dcefff"));
   for (const k of layout(index)) {
-    const { x, y, w, code, label } = k;
-    const rainbow = index === 4;
+    const { x, y, w, h, code, label } = k;
+    const rainbow = index === 4 || index === 6;
     shadow(base, 0.3, 5, 3);
     box(
       base,
       x - 1,
       y - 1,
       w + 2,
-      98,
+      h + 2,
       10,
       rainbow ? "hsl(" + ((x / 6 + y / 4) % 360) + " 80% 76%)" : "#28262a",
     );
     shadow(base);
     const center = x + w / 2;
+    base.save();
+    base.translate(0, (h - 96) / 2);
     box(base, center - 33, y + 14, 66, 69, 9, "#999995");
     box(
       base,
@@ -173,11 +201,13 @@ export function paint(index: number, design: Design, sw: number) {
     if (w >= 192)
       for (const dx of [27, w - 27])
         box(base, x + dx - 9, y + 30, 18, 30, 4, "#79767a");
+    base.restore();
     const p = design.points[code];
     if (p === -1) continue;
     const pop =
       code === "Escape" ||
-      ((index === 5 || design.set >= 0) && ["Enter", "Space"].includes(code));
+      (index >= 6 && code.startsWith("Arrow")) ||
+      ((index >= 5 || design.set >= 0) && ["Enter", "Space"].includes(code));
     const color =
       colors[
         pop
@@ -198,20 +228,20 @@ export function paint(index: number, design: Design, sw: number) {
       shade(color, -20),
       shade(color, -54),
     );
-    box(caps, 2, 2, w - 4, 92, 12, bg);
+    box(caps, 2, 2, w - 4, h - 4, 12, bg);
     let side = caps.createLinearGradient(1, 0, w - 1, 0);
     side.addColorStop(0, "#fff3");
     side.addColorStop(10 / w, "#ffffff06");
     side.addColorStop(1 - 10 / w, "#00000003");
     side.addColorStop(1, "#0004");
-    box(caps, 2, 2, w - 4, 92, 12, side);
+    box(caps, 2, 2, w - 4, h - 4, 12, side);
     shadow(caps, 0.19, 4, 3);
     box(
       caps,
       8,
       3,
       w - 16,
-      78,
+      h - 18,
       10,
       grad(caps, 3, 78, shade(color, 46), shade(color, 5), shade(color, -6)),
     );
@@ -221,10 +251,11 @@ export function paint(index: number, design: Design, sw: number) {
       9.5,
       5,
       w - 19,
-      74,
+      h - 22,
       9,
       grad(caps, 5, 74, shade(color, -5), color, shade(color, 7)),
     );
+    caps.translate(0, (h - 96) / 2);
     if (p >= 0) {
       const s = Math.min(w - 6, 90);
       caps.translate((w - s) / 2, 2);
