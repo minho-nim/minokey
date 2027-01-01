@@ -318,7 +318,26 @@ function App() {
     }
   }
   useLayoutEffect(() => {
-    if (index < 0 || editing || panel) return;
+    if (panel) return;
+    if (index < 0) {
+      const chooseBoard = (e: KeyboardEvent) => {
+        if (
+          e.repeat ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.shiftKey ||
+          e.isComposing
+        )
+          return;
+        if (/^[1-6]$/.test(e.key)) {
+          e.preventDefault();
+          visit(Number(e.key) - 1);
+        }
+      };
+      window.addEventListener("keydown", chooseBoard);
+      return () => window.removeEventListener("keydown", chooseBoard);
+    }
     const down = (e: KeyboardEvent) => {
       if (
         (e.ctrlKey || e.altKey || e.metaKey) &&
@@ -337,11 +356,37 @@ function App() {
       )
         return;
       if (
-        e.target instanceof HTMLSelectElement ||
-        (e.target instanceof HTMLInputElement && e.target.type === "range")
+        e.target instanceof HTMLInputElement &&
+        e.target.type === "range" &&
+        /^(Arrow|Home|End|Page)/.test(e.code)
       )
         return;
-      if (!list.some((k) => k.code === e.code)) return;
+      const key = list.find((k) => k.code === e.code);
+      if (!key) return;
+      if (editing) {
+        if (
+          e.code === "Tab" ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.code.startsWith("Shift") ||
+          e.isComposing
+        )
+          return;
+        e.preventDefault();
+        if (e.repeat || drag.current) return;
+        if (batch) toggleSelection(key.code);
+        else swapCap(key);
+        return;
+      }
+      if (
+        input &&
+        entry.current &&
+        document.activeElement !== entry.current &&
+        e.key.length === 1
+      ) {
+        entry.current.focus({ preventScroll: true });
+      }
       if (
         e.key !== "Tab" &&
         (!input || /^F[0-9]+$/.test(e.code) || e.key === "ContextMenu")
@@ -364,7 +409,7 @@ function App() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [sw, index, vol, editing, input, panel]);
+  }, [sw, index, vol, editing, input, panel, batch, choice, design, list]);
   useEffect(() => {
     if (input && !panel && !editing) entry.current?.focus();
   }, [input, panel, editing]);
@@ -414,9 +459,7 @@ function App() {
       return;
     }
     if (batch) {
-      select((a) =>
-        a.includes(k.code) ? a.filter((x) => x !== k.code) : [...a, k.code],
-      );
+      toggleSelection(k.code);
       return;
     }
     if (drag.current) return;
@@ -446,15 +489,29 @@ function App() {
       setTool(null);
       return;
     }
-    const code = a.key.code,
+    swapCap(a.key);
+  }
+  function toggleSelection(code: string) {
+    select((a) =>
+      a.includes(code) ? a.filter((x) => x !== code) : [...a, code],
+    );
+  }
+  function swapCap(key: Key) {
+    clearTimeout(motion.current);
+    const code = key.code,
       cap = design.points[code];
     const place = cap === -1;
+    if (place && choice === -1) {
+      setTool(null);
+      tell("아래에서 새 키캡이나 기본 키캡을 골라 주세요");
+      return;
+    }
     replace([code], place ? choice : -1);
     if (place) {
-      setTool({ key: a.key, dy: 0, cap: choice, kind: "insert" });
+      setTool({ key, dy: 0, cap: choice, kind: "insert" });
       motion.current = window.setTimeout(() => setTool(null), 150);
     } else {
-      setTool({ key: a.key, dy: 0, cap, kind: "out" });
+      setTool({ key, dy: 0, cap, kind: "out" });
       motion.current = window.setTimeout(() => setTool(null), 360);
     }
   }
@@ -531,10 +588,14 @@ function App() {
                 <button
                   className="product"
                   aria-label={b.name}
+                  aria-keyshortcuts={String(i + 1)}
                   onClick={() => visit(i)}
                 >
                   <Preview i={i} />
-                  <strong>{b.name}</strong>
+                  <strong>
+                    <kbd className="shortcut">{i + 1}</kbd>
+                    {b.name}
+                  </strong>
                   <span>
                     <i style={{ background: stem[b.sw] }} />
                     {switches[b.sw]}
@@ -820,7 +881,7 @@ function App() {
                   ) : (
                     <span>
                       {choice === -1
-                        ? "키캡을 눌러 뽑고 새 키캡을 골라 주세요"
+                        ? "화면이나 실제 키보드에서 교체할 키를 눌러 주세요"
                         : (art[choice] || "기본 키캡") +
                           (vacant.length
                             ? " 선택 · 빈 스위치를 눌러 끼우세요"
@@ -901,8 +962,9 @@ function App() {
           {panel === "타건 안내" && (
             <>
               <p>
-                키보드를 두드리거나 화면의 키를 눌러 보세요. 스위치를 고르면
-                키보드 전체의 소리가 바뀌어요.
+                실제 키보드로 바로 타건하거나 화면의 키를 눌러 보세요. Tab으로
+                메뉴를 이동하고 Enter로 선택할 수 있어요. 스위치를 고르면 키보드
+                전체의 소리가 바뀌어요.
               </p>
               <p>
                 제품별 외형을 참고한 가상 모델이에요. 모든 타건음은 합성음이며
