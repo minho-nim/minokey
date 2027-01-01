@@ -12,7 +12,8 @@ with sync_playwright() as p:
         count = page.locator('.target').count()
         assert count == (88 if i==0 else 87)
         print(page.inner_text('h1'), count)
-        page.select_option('select',value='1')
+        page.locator('.choose').click()
+        page.get_by_role('button',name='갈축',exact=True).click()
         page.keyboard.down('a')
         page.keyboard.down('s')
         assert page.locator('.individual .down').count()==2

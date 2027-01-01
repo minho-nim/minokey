@@ -14,13 +14,12 @@ import {
   CornerUpLeft,
   Grid2X2,
   Keyboard,
+  ZoomIn,
   Volume2,
   VolumeX,
   X,
   Trash2,
-  Layers,
   Type,
-  Hand,
   RotateCcw,
   Info,
 } from "lucide-react";
@@ -43,6 +42,7 @@ import { ready, paint, drawCap, mat, thumb } from "./paint";
 import { sound, unlock } from "./audio";
 import { Stage, Bus } from "./stage";
 import "@fontsource-variable/noto-sans-kr";
+import { Zoom, useZoom } from "./Zoom";
 import "./style.css";
 document.body.style.setProperty("--mat", "url(" + mat() + ")");
 const factory = empty();
@@ -58,39 +58,43 @@ function Cap({ id }: { id: number }) {
   useLayoutEffect(() => drawCap(ref.current!.getContext("2d")!, id), [id]);
   return <canvas width={160} height={160} ref={ref} />;
 }
-const Tray = React.memo(function Tray({
-  choice,
-  choose,
-}: {
-  choice: number;
-  choose: (id: number) => void;
-}) {
+function Brand() {
   return (
-    <div className="tray">
-      {["그림 각인", "입체 장식"].map((title, g) => (
-        <div key={title}>
-          <strong>{title}</strong>
-          <div className="caps">
-            {art.map(
-              (name, id) =>
-                Math.floor(id / 9) === g && (
-                  <button
-                    key={name}
-                    aria-label={name}
-                    title={name}
-                    aria-pressed={choice === id}
-                    onClick={() => choose(id)}
-                  >
-                    <Cap id={id} />
-                  </button>
-                ),
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
+    <span className="brand">
+      {" "}
+      <svg
+        viewBox="0 0 46 36"
+        width="42"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+      >
+        <path d="M10 6Q11 3 15 3H31Q35 3 36 6L43 27Q44 33 38 33H8Q2 33 3 27Z" />
+        <path d="M10 6Q10 10 15 10H31Q36 10 36 6" />
+      </svg>
+      미노키
+    </span>
   );
-});
+}
+function SwitchIcon({ id }: { id: number }) {
+  return (
+    <svg className="mechanism" viewBox="0 0 52 50" aria-hidden="true">
+      <path d="M13 34v9m23-8v10" stroke="#d2aa63" strokeWidth="4" />
+      <path
+        fill="#879096"
+        stroke="#d1d4da"
+        d="M4 19 26 9 48 19V33L26 43 4 33Z"
+      />
+      <path fill="#45484e" d="M26 29 48 19V33L26 43Z" />
+      <path fill="#dce0e6" d="M4 19 26 9 48 19 26 29Z" />
+      <path fill="#66686c" d="M10 19 26 12 42 19 26 26Z" />
+      <path fill={stem[id]} d="M14 11 26 6 38 11V19L26 24 14 19Z" />
+      <path fill="#0003" d="M26 16 38 11V19L26 24Z" />
+      <path fill={stem[id]} stroke="#fff6" d="M14 11 26 6 38 11 26 16Z" />
+      <path stroke="#351f24" d="m20 8 12 6m0-6-12 6" />
+    </svg>
+  );
+}
 function Modal({
   title,
   close,
@@ -177,6 +181,27 @@ function current() {
   return boards.findIndex((_, i) => location.hash === "#/keyboard/" + i);
 }
 function App() {
+  const { zoom, toggle } = useZoom();
+  const [picker, expand] = useState(false);
+  const [category, tab] = useState(1);
+  const samples = useRef<number[]>([]);
+  function stopSample() {
+    samples.current.forEach(clearTimeout);
+    samples.current = [];
+  }
+  function sample(i: number) {
+    unlock();
+    stopSample();
+    samples.current = ["KeyA", "KeyS", "Space"].flatMap((code, n) =>
+      [false, true].map((up) =>
+        window.setTimeout(
+          () => sound(i, boards[i].sw, vol || previous.current, code, up),
+          n * 145 + (up ? 75 : 0),
+        ),
+      ),
+    );
+  }
+
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     ready
@@ -231,6 +256,9 @@ function App() {
   }
   function showBoard(i: number, saved?: Design) {
     clearTimeout(motion.current);
+    stopSample();
+    expand(false);
+    tab(1);
     const prev = cache.current.get(i);
     change(saved || prev?.design || factory);
     historyList(saved ? [] : prev?.hist || []);
@@ -271,6 +299,9 @@ function App() {
     }
   }
   const board = boards[index];
+  const vacant = Object.keys(design.points).filter(
+    (code) => design.points[code] === -1,
+  );
   function hit(id: string, code: string) {
     if (pressIds.current.has(id)) return;
     pressIds.current.set(id, code);
@@ -429,6 +460,7 @@ function App() {
   }
   function mode(value: boolean) {
     clearTimeout(motion.current);
+    expand(false);
     edit(value);
     select([]);
     setTool(null);
@@ -460,7 +492,7 @@ function App() {
   const libraryButton = (
     <button
       aria-label="보관함"
-      className={"library " + (board ? "" : "light")}
+      className="library"
       onClick={() => {
         remove("");
         open("보관함");
@@ -486,27 +518,37 @@ function App() {
       {!board ? (
         <>
           <header>
-            <h1>
-              <svg
-                viewBox="0 0 46 36"
-                width="42"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path d="M10 6Q11 3 15 3H31Q35 3 36 6L43 27Q44 33 38 33H8Q2 33 3 27Z" />
-                <path d="M10 6Q10 10 15 10H31Q36 10 36 6" />
-              </svg>
-              <span className="brand">미노키 <small>취향대로 꾸미고, 마음껏 두드려요.</small></span>
-            </h1>
+            <Brand />
             {libraryButton}
           </header>
-          <main className="gallery" aria-label="키보드 선택">
+          <main className="gallery">
+            <div className="intro">
+              <h1>키보드 선택</h1>
+              <p>취향대로 꾸미고, 마음껏 두드려요.</p>
+            </div>
             {boards.map((b, i) => (
-              <button key={b.name} className="product" onClick={() => visit(i)}>
-                <Preview i={i} />
-                <strong>{b.name}</strong>
-              </button>
+              <article key={b.name}>
+                <button
+                  className="product"
+                  aria-label={b.name}
+                  onClick={() => visit(i)}
+                >
+                  <Preview i={i} />
+                  <strong>{b.name}</strong>
+                  <span>
+                    <i style={{ background: stem[b.sw] }} />
+                    {switches[b.sw]}
+                  </span>
+                </button>
+                <button
+                  className="sample"
+                  aria-label={b.name + " 합성음 미리 듣기"}
+                  title="합성음 미리 듣기"
+                  onClick={() => sample(i)}
+                >
+                  <Volume2 />
+                </button>
+              </article>
             ))}
           </main>
         </>
@@ -514,11 +556,11 @@ function App() {
         <>
           <header>
             <div className="group title">
+              <Brand />
               <button className="icon" aria-label="목록으로" onClick={back}>
                 <ArrowLeft />
               </button>
               <h1>{board.name}</h1>
-              <span>{switches[sw]}</span>
             </div>
             <div className="segment modes">
               {["타건", "키캡 교체"].map((s, i) => (
@@ -531,7 +573,11 @@ function App() {
                 </button>
               ))}
             </div>
-            <div className="group">
+            <button className="zoom" aria-pressed={zoom} onClick={toggle}>
+              <ZoomIn />
+              확대
+            </button>
+            <div className="group actions">
               {libraryButton}
               <button className="light save" onClick={() => open("조합 저장")}>
                 저장
@@ -540,17 +586,27 @@ function App() {
           </header>
           <main className={"work " + (editing ? "editing" : "")}>
             {!editing && input && (
-              <input
-                className="entry"
-                inputMode="none"
-                placeholder="자유롭게 입력하세요"
-                aria-label="자유 입력"
-                ref={entry}
-                autoComplete="off"
-                spellCheck={false}
-              />
+              <div className="writing">
+                <input
+                  className="entry"
+                  inputMode="none"
+                  placeholder="자유롭게 입력하세요"
+                  aria-label="자유 입력"
+                  ref={entry}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button
+                  aria-label="입력 지우기"
+                  onClick={() => {
+                    if (entry.current) entry.current.value = "";
+                  }}
+                >
+                  <X />
+                </button>
+              </div>
             )}
-            <div className="space">
+            <Zoom active={zoom} layers={layers!}>
               <div
                 className="keyboard"
                 key={index}
@@ -659,10 +715,10 @@ function App() {
                   </div>
                 )}
               </div>
-            </div>
+            </Zoom>
             {editing ? (
-              <section className="editor">
-                <div className="left tools">
+              <section className="editor dock">
+                <div className="tools">
                   <div className="segment">
                     <button
                       aria-pressed={!batch}
@@ -671,38 +727,64 @@ function App() {
                         select([]);
                       }}
                     >
-                      <Hand />
                       하나씩
                     </button>
                     <button aria-pressed={batch} onClick={() => multi(true)}>
                       <Grid2X2 />한 번에
                     </button>
                   </div>
-                  <button
-                    aria-label="기본 세트"
-                    onClick={() => open("기본 키캡 세트")}
-                  >
-                    <Layers />
-                    {sets[design.set]?.name || "기본 세트"}
+                  <button onClick={() => pick(-1)} aria-pressed={choice === -1}>
+                    {wire()}리무버
                   </button>
-                </div>
-                {loaded ? (
-                  <Tray
-                    choice={choice}
-                    choose={(id) => pick(choice === id ? -1 : id)}
-                  />
-                ) : (
-                  <span>키캡 준비 중…</span>
-                )}
-                <div className="right tools">
                   <button onClick={() => pick(-2)} aria-pressed={choice === -2}>
                     <RotateCcw />
                     기본 키캡
                   </button>
-                  <button onClick={undo} disabled={!hist.length}>
+                  <button
+                    aria-label="되돌리기"
+                    onClick={undo}
+                    disabled={!hist.length}
+                  >
                     <CornerUpLeft />
-                    되돌리기
+                    <span>되돌리기</span>
                   </button>
+                </div>
+                <div className="tray">
+                  <div className="tabs">
+                    <button onClick={() => open("기본 키캡 세트")}>
+                      기본 세트
+                    </button>
+                    {["그림 각인", "입체 장식"].map((name, i) => (
+                      <button
+                        key={name}
+                        aria-pressed={category === i}
+                        onClick={() => {
+                          tab(i);
+                          pick(-1);
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="caps" key={category}>
+                    {loaded
+                      ? art.map(
+                          (name, id) =>
+                            Math.floor(id / 9) === category && (
+                              <button
+                                key={name}
+                                aria-label={name}
+                                title={name}
+                                aria-pressed={choice === id}
+                                onClick={() => pick(choice === id ? -1 : id)}
+                              >
+                                <Cap id={id} />
+                              </button>
+                            ),
+                        )
+                      : "키캡 준비 중…"}
+                  </div>
                 </div>
                 <div className="guide">
                   {batch ? (
@@ -728,61 +810,87 @@ function App() {
                         {selected.length}개 {choice === -1 ? "뽑기" : "교체"}
                       </button>
                     </>
+                  ) : vacant.length === 1 && choice !== -1 ? (
+                    <button
+                      className="light"
+                      onClick={() => replace(vacant, choice)}
+                    >
+                      키캡 끼우기
+                    </button>
                   ) : (
                     <span>
                       {choice === -1
-                        ? "키캡을 누르거나 위로 당겨 뽑고, 트레이에서 새 키캡을 골라 주세요"
+                        ? "키캡을 눌러 뽑고 새 키캡을 골라 주세요"
                         : (art[choice] || "기본 키캡") +
-                          " 선택 · 빈 스위치를 눌러 끼우세요"}
+                          (vacant.length
+                            ? " 선택 · 빈 스위치를 눌러 끼우세요"
+                            : " 선택 · 교체할 키캡을 눌러 뽑으세요")}
                     </span>
                   )}
                 </div>
               </section>
             ) : (
-              <section className="controls">
-                <label className="switch">
-                  <i style={{ background: stem[sw] }} />
-                  {switches[sw]}
-                  <ChevronDown />
-                  <select
-                    aria-label="스위치"
-                    value={sw}
-                    onChange={(e) => {
-                      const n = +e.target.value;
-                      switchTo(n);
-                      sound(index, n, vol, "KeyA");
-                      e.target.blur();
-                      entry.current?.focus();
-                    }}
-                  >
-                    {switches.slice(0, index === 5 ? 5 : 4).map((s, i) => (
-                      <option key={s} value={i}>
-                        {s}
-                      </option>
+              <section className="dock audio">
+                {picker && (
+                  <div className="picker">
+                    {(index === 5 ? [4, 0, 1, 2, 3] : [0, 1, 2, 3]).map((i) => (
+                      <button
+                        key={i}
+                        aria-pressed={i === sw}
+                        onClick={() => {
+                          switchTo(i);
+                          sound(index, i, vol, "KeyA");
+                          expand(false);
+                        }}
+                      >
+                        <SwitchIcon id={i} />
+                        {switches[i]}
+                        {i === sw && <Check />}
+                      </button>
                     ))}
-                  </select>
-                </label>
-                <button onClick={() => show(!input)} aria-pressed={input}>
-                  <Type />
-                  입력창
-                </button>
-                <div className="group">
-                  {volumeButton}
-                  <input
-                    aria-label="음량"
-                    type="range"
-                    value={vol}
-                    onChange={(e) => volume(+e.target.value)}
-                    onPointerUp={(e) => {
-                      e.currentTarget.blur();
-                      entry.current?.focus();
-                    }}
-                  />
+                  </div>
+                )}
+                <div className="controls">
+                  <div className="switchRow">
+                    <button
+                      className="choose"
+                      aria-label="스위치"
+                      aria-expanded={picker}
+                      onClick={() => expand(!picker)}
+                    >
+                      <SwitchIcon id={sw} />
+                      스위치 <b>{switches[sw]}</b>
+                      <ChevronDown />
+                    </button>
+                    <button className="info" onClick={() => open("타건 안내")}>
+                      <Info />
+                      합성음
+                    </button>
+                  </div>
+                  <div className="volume">
+                    {volumeButton}음량
+                    <input
+                      aria-label="음량"
+                      type="range"
+                      value={vol}
+                      onChange={(e) => volume(+e.target.value)}
+                      onPointerUp={(e) => {
+                        e.currentTarget.blur();
+                        entry.current?.focus();
+                      }}
+                    />
+                    <output>{vol}%</output>
+                  </div>
+                  <button
+                    className="toggle"
+                    aria-pressed={input}
+                    onClick={() => show(!input)}
+                  >
+                    <Type />
+                    입력창
+                    <i />
+                  </button>
                 </div>
-                <button onClick={() => open("타건 안내")} className="info">
-                  <Info />
-                  합성음
-                </button>
               </section>
             )}
           </main>
