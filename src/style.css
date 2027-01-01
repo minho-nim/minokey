@@ -1099,3 +1099,116 @@ button {
     font-size: 11px;
   }
 }
+.inspectButton {
+  border-color: var(--line);
+  gap: 6px;
+}
+.inspectButton svg {
+  color: var(--gold);
+}
+dialog[aria-label="3D 보기"] {
+  width: min(96vw, 1460px);
+  max-width: 96vw;
+  max-height: 96dvh;
+  background:
+    radial-gradient(ellipse at 50% 45%, #3b3a3b44, #13131680), var(--mat);
+  background-size: cover, 240px;
+}
+dialog[aria-label="3D 보기"]::backdrop {
+  background: #050509de;
+}
+dialog[aria-label="3D 보기"] .sheet {
+  padding: 0;
+}
+dialog[aria-label="3D 보기"] .sheetHeader {
+  margin: 0;
+  padding: 6px 18px;
+  background: #1b1b1df0;
+  border-bottom: 1px solid #ffffff20;
+}
+dialog[aria-label="3D 보기"] h2 {
+  font-size: 18px;
+}
+.inspect canvas {
+  display: block;
+  width: 100%;
+  height: clamp(140px, min(56vw, 66dvh), 820px);
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -4px;
+}
+.inspect canvas:active {
+  cursor: grabbing;
+}
+.orbitHelp,
+.orbitActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.orbitHelp {
+  color: #e0ddd9;
+  font-size: 14px;
+  margin: 5px 0 14px;
+}
+.orbitActions {
+  background: #1b1b1df0;
+  padding: 12px;
+  border-top: 1px solid #ffffff20;
+}
+.orbitActions button:not(.light) {
+  border-color: var(--line);
+}
+@media (max-width: 1200px) {
+  .detail .library span {
+    display: none;
+  }
+  .actions {
+    gap: 5px;
+  }
+}
+@media (max-width: 900px) {
+  .inspectButton {
+    padding: 0 7px;
+  }
+  .actions .library {
+    padding: 0 7px;
+  }
+  .actions .save {
+    min-width: 52px;
+  }
+}
+@media (max-width: 760px) {
+  .inspect canvas {
+    height: min(55dvh, 92vw);
+  }
+  .orbitActions {
+    gap: 5px;
+    padding: 9px 3px;
+  }
+  .orbitActions button {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .orbitHelp {
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .inspectButton svg,
+  .orbitActions .light svg {
+    display: none;
+  }
+  .title h1 small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) {
+  .inspect canvas {
+    height: calc(95dvh - 135px);
+  }
+  .orbitHelp {
+    display: none;
+  }
+}

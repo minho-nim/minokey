@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
   Bookmark,
+  Box,
   Check,
   ChevronDown,
   CornerUpLeft,
@@ -45,6 +46,7 @@ import "@fontsource-variable/noto-sans-kr";
 import { Zoom, useZoom } from "./Zoom";
 import "./style.css";
 document.body.style.setProperty("--mat", "url(" + mat() + ")");
+const Inspect = React.lazy(() => import("./Inspect"));
 const factory = empty();
 function Preview({ i, d = factory }: { i: number; d?: Design }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -651,6 +653,14 @@ function App() {
               확대
             </button>
             <div className="group actions">
+              <button
+                className="inspectButton"
+                aria-label="3D 보기"
+                onClick={() => open("3D 보기")}
+              >
+                <Box />
+                3D
+              </button>
               {libraryButton}
               <button className="light save" onClick={() => open("조합 저장")}>
                 저장
@@ -979,6 +989,11 @@ function App() {
       )}
       {panel && (
         <Modal title={panel} close={() => open("")}>
+          {panel === "3D 보기" && layers && (
+            <React.Suspense fallback={<p>3D 키보드 준비 중…</p>}>
+              <Inspect index={index} layers={layers} design={design} />
+            </React.Suspense>
+          )}
           {panel === "타건 안내" && (
             <>
               <p>
