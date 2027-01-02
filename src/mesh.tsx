@@ -61,9 +61,10 @@ function Model({ index, design, layers, bus }: RenderProps) {
  float bevel=smoothstep(0.,12.,min(edge.x,edge.y));
  float dome=max(0.,1.-length(uv-.5)*2.);
  float z=heightKey>40.?32.*bevel+27.*dome:heightKey*bevel;
- lighting=1.-max(travel,0.)*.19+(.48-uv.x)*.04*dome;
- p.y+=z*.08;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p-size*.5+vec2(0.,-6.*travel),z-20.*travel,1.);
+ lighting=1.-max(travel,0.)*.5+(.48-uv.x)*.04*dome;
+ // Keep the lower edge anchored while the front face sinks into the case.
+ p.y+=z*.08-uv.y*rect.w*.14*travel;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p-size*.5,z-20.*travel,1.);
  }`,
       fragmentShader: `
  varying vec2 sampleUV; varying float lighting;

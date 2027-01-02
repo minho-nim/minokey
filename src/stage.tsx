@@ -45,6 +45,7 @@ export class Bus {
     } else
       gsap.to(t, {
         v: 0,
+        delay: 0.03,
         duration: 0.09,
         ease: "power2.out",
         onUpdate: () => this.render(),
@@ -86,8 +87,10 @@ function Flat({ layers, bus, index }: RenderProps) {
       group.append(key);
       elements.set(code, key);
     }
-    bus.direct = (code, down) =>
-      elements.get(code)?.classList.toggle("down", down);
+    bus.direct = (code, down) => {
+      const key = elements.get(code);
+      if (key) key.className = down ? "down" : "released";
+    };
     return () => {
       bus.direct = undefined;
     };

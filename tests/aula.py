@@ -47,8 +47,8 @@ with sync_playwright() as p:
     page.set_viewport_size(dict(width=360,height=740))
     page.screenshot(path='/tmp/8mobile.png',full_page=True)
     page.keyboard.press('8')
-    page.wait_for_selector('.overview')
-    page.locator('.overview').tap(position=dict(x=310,y=90))
+    page.wait_for_selector('.keyboard')
+    assert not page.locator('.overview').count()
     page.locator('.toggle').tap()
     page.get_by_label('NumpadDecimal',exact=True).tap()
     assert page.input_value('.entry')=='.'

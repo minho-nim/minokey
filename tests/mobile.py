@@ -12,14 +12,33 @@ with sync_playwright() as p:
 
     def check():
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('.keyboard').count()==1
+        assert not page.locator('.overview,.zoom,.zoomed').count()
+        assert page.evaluate('''()=>{
+            const board=document.querySelector('.keyboard').getBoundingClientRect()
+            return board.left>=0 && board.right<=innerWidth && board.top>=0 && board.bottom<=innerHeight
+        }''')
         print(page.evaluate('[innerWidth,innerHeight,document.body.scrollHeight]'))
 
-    page.goto('http://localhost:3000/')
+    import sys
+    page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/')
     tap('독거미_AULA F87 Pro 합성음 미리 듣기')
     tap('독거미_AULA F87 Pro')
-    page.wait_for_selector('.overview')
+    page.wait_for_selector('.keyboard')
     page.wait_for_timeout(400)
-    assert page.locator('.viewport').bounding_box()['height'] < 200
+    check()
+    box=page.locator('[aria-label=KeyF]').bounding_box()
+    session=page.context.new_cdp_session(page)
+    point=dict(x=box['x']+box['width']/2,y=box['y']+box['height']/2)
+    session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[point]))
+    down=page.locator('.individual .down')
+    assert down.count()==1 and down.bounding_box()['height']<box['height']*.9
+    assert page.locator('[aria-label=KeyF]').bounding_box()==box
+    session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    page.wait_for_timeout(200)
+    assert not down.count()
+    assert abs(page.locator('.individual .released').bounding_box()['height']-box['height'])<1
+
     tap('입력창')
     tap('KeyF')
     assert page.input_value('.entry') == 'f'
@@ -28,21 +47,15 @@ with sync_playwright() as p:
     page.screenshot(path='/tmp/typing.png', full_page=True)
     tap('갈축')
     tap('키캡 교체')
-    page.locator('.overview').tap(position=dict(x=8,y=8))
     tap('Escape')
     tap('검은 고양이')
     tap('키캡 끼우기')
     page.wait_for_timeout(350)
     check()
     page.screenshot(path='/tmp/editor.png', full_page=True)
-    tap('확대')
-    assert not page.locator('.overview').count()
     tap('타건')
     page.reload()
     page.wait_for_selector('.keyboard')
-    assert not page.locator('.overview').count()
-    tap('확대')
-    page.wait_for_selector('.overview')
     for width,height in [(320,568),(360,740),(390,844),(760,920),(768,1024),(1200,740)]:
         page.set_viewport_size(dict(width=width,height=height))
         page.wait_for_timeout(180)

@@ -15,7 +15,6 @@ import {
   CornerUpLeft,
   Grid2X2,
   Keyboard,
-  ZoomIn,
   Volume2,
   VolumeX,
   X,
@@ -43,7 +42,6 @@ import { ready, paint, drawCap, mat, thumb } from "./paint";
 import { sound, unlock } from "./audio";
 import { Stage, Bus } from "./stage";
 import "@fontsource-variable/noto-sans-kr";
-import { Zoom, useZoom } from "./Zoom";
 import "./style.css";
 document.body.style.setProperty("--mat", "url(" + mat() + ")");
 const Inspect = React.lazy(() => import("./Inspect"));
@@ -217,7 +215,6 @@ function App() {
     }
   }
 
-  const { zoom, toggle } = useZoom();
   const [picker, expand] = useState(false);
   const [category, tab] = useState(1);
   const samples = useRef<number[]>([]);
@@ -690,13 +687,7 @@ function App() {
                 </button>
               ))}
             </div>
-            <div className="mobileDesks">
-              {deskButton}
-              <button className="zoom" aria-pressed={zoom} onClick={toggle}>
-                <ZoomIn />
-                확대
-              </button>
-            </div>
+            <div className="mobileDesks">{deskButton}</div>
             <div className="group actions">
               {deskButton}
               <button
@@ -735,7 +726,7 @@ function App() {
                 </button>
               </div>
             )}
-            <Zoom active={zoom} layers={layers!}>
+            <div className="desk">
               <div
                 className="keyboard"
                 style={{ aspectRatio: W / H }}
@@ -850,7 +841,7 @@ function App() {
                   </div>
                 )}
               </div>
-            </Zoom>
+            </div>
             {editing ? (
               <section className="editor dock">
                 <div className="tools">

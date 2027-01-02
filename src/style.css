@@ -341,20 +341,26 @@ form input {
 }
 .individual canvas {
   transform-origin: 50% 100%;
-  transition: transform 85ms ease-out;
-}
-.individual .down {
-  transform: scaleY(0.89);
-  filter: brightness(0.87);
-  transition: none;
-}
-.individual canvas {
   will-change: transform;
   contain: strict;
 }
 .individual .down {
-  filter: none;
-  transform: translate3d(0, 2%, 0) scaleY(0.87);
+  transform: scaleY(0.86);
+  filter: brightness(0.73);
+}
+.individual .released {
+  animation: keyReturn 115ms ease-out;
+}
+@keyframes keyReturn {
+  0%,
+  22% {
+    transform: scaleY(0.86);
+    filter: brightness(0.73);
+  }
+  100% {
+    transform: scaleY(1);
+    filter: brightness(1);
+  }
 }
 .keyboard:has(.individual) {
   isolation: isolate;
@@ -506,9 +512,6 @@ button {
 .save {
   min-width: 82px;
 }
-.zoom {
-  display: none;
-}
 .segment {
   padding: 4px;
   background: #101012;
@@ -522,14 +525,12 @@ button {
   width: 116px;
 }
 .light,
-.segment button[aria-pressed="true"],
-.zoom[aria-pressed="true"] {
+.segment button[aria-pressed="true"] {
   background: var(--gold);
   color: #231909;
 }
 .light:enabled:hover,
-.segment button[aria-pressed="true"]:hover,
-.zoom[aria-pressed="true"]:hover {
+.segment button[aria-pressed="true"]:hover {
   background: #ffcd80;
 }
 .work {
@@ -543,15 +544,20 @@ button {
 .desk {
   margin: auto;
   width: min(100%, 1420px, 160svh);
-}
-.space {
   perspective: 1700px;
 }
 .editing .desk {
   width: min(94%, 1340px, 139svh);
 }
-.target:enabled:hover {
-  background: #ffffff14;
+@media (hover: hover) {
+  .target:enabled:hover {
+    background: #ffffff0b;
+  }
+}
+@media (hover: none) {
+  .target:enabled:hover:not(.selected) {
+    background: transparent;
+  }
 }
 .writing,
 .dock {
@@ -839,54 +845,12 @@ button {
     width: 50%;
     padding: 0;
   }
-  .zoom {
-    display: flex;
-    border-color: var(--line);
-    padding: 0 12px;
-    gap: 6px;
-    justify-self: end;
+  .work .desk {
+    width: 100%;
   }
   .work {
     padding: 2svh 3% max(2svh, env(safe-area-inset-bottom));
     gap: 12px;
-  }
-  .work .zoomed {
-    width: min(100%, 60svh);
-  }
-  .overview {
-    position: relative;
-    touch-action: none;
-    cursor: crosshair;
-    overflow: hidden;
-    border-radius: 8px;
-    margin: 0 auto 16px;
-    width: 95%;
-  }
-  .overview canvas {
-    width: 100%;
-    display: block;
-  }
-  .overview i {
-    position: absolute;
-    border: 2px solid var(--gold);
-    border-radius: 5px;
-    box-shadow: 0 0 0 600px #11121773;
-    pointer-events: none;
-  }
-  .zoomed .viewport {
-    position: relative;
-    overflow: clip;
-    border-radius: 12px;
-    outline: 1px solid #ffffff38;
-  }
-  .zoomed .space {
-    position: absolute;
-    left: 0;
-    top: 0;
-  }
-  .zoomed .keyboard {
-    transform: none;
-    animation: none;
   }
   .dock {
     padding: 10px 12px;
@@ -1025,9 +989,6 @@ button {
   .entry {
     font-size: 16px;
   }
-  .work .zoomed {
-    width: min(100%, 56svh);
-  }
   .caps button {
     max-width: 75px;
   }
@@ -1036,10 +997,6 @@ button {
   .detail header {
     padding-block: 4px;
     gap: 4px;
-  }
-  .overview {
-    width: 80%;
-    margin-bottom: 8px;
   }
   .work {
     padding-block: 7px;
@@ -1394,8 +1351,7 @@ dialog[aria-label="배경 선택"] {
   }
 }
 @media (max-width: 375px) {
-  .home .library svg,
-  .mobileDesks .zoom svg {
+  .home .library svg {
     display: none;
   }
   .mobileDesks button {
