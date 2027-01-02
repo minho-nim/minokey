@@ -17,9 +17,9 @@ with sync_playwright() as p:
 
     for number, profile in [('1','OSA'), ('4','OEM'), ('6','Cherry')]:
         page.keyboard.press(number)
-        click('합성음')
+        page.locator('.info').click()
         info = page.inner_text('dialog')
-        assert profile in info and 'Web Audio' in info
+        assert profile in info and '합성음' in info
         click('닫기')
         click('키캡 교체')
         page.keyboard.press('f')

@@ -1376,3 +1376,34 @@ dialog[aria-label="배경 선택"] {
     gap: 5px;
   }
 }
+.product span small {
+  font-size: 0.88em;
+  opacity: 0.85;
+}
+.sheet a {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
+@media (max-width: 440px) {
+  .product span {
+    gap: 3px;
+  }
+  .product span small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .product span {
+    font-size: 11px;
+  }
+  .product span i {
+    width: 6px;
+    height: 6px;
+  }
+  .product span small {
+    font-size: 9px;
+  }
+  .info {
+    font-size: 12px;
+  }
+}

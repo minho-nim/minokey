@@ -1,3 +1,45 @@
+// One WAV per switch, with four alternating press/release pairs at 80 ms each.
+// See public/sounds/SOURCES.md for original recordings and edit points.
+export const sources = [
+  { file: "red", credit: "handygaber", board: "Corsair K95", id: 499773 },
+  { file: "brown", credit: "majod", board: "모델 미공개", id: 400167 },
+  {
+    file: "blue",
+    credit: "EricsSoundschmiede",
+    board: "Cherry 키보드 · 모델 미공개",
+    id: 382057,
+  },
+];
+const recordings = new Map<number, AudioBuffer>();
+const slot = 0.08;
+export function recording(sw: number) {
+  return recordings.has(sw) ? sources[sw] : undefined;
+}
+export function audioLabel(sw: number) {
+  return recording(sw) ? "스위치 녹음" : "합성음";
+}
+export async function loadRecordings(onReady: () => void) {
+  if (!window.OfflineAudioContext || !window.AudioContext) return;
+  const decoder = new OfflineAudioContext(1, 1, 48000);
+  await Promise.all(
+    sources.map(async ({ file }, sw) => {
+      try {
+        const response = await fetch(
+          import.meta.env.BASE_URL + "sounds/" + file + ".wav",
+        );
+        if (!response.ok) return;
+        const pack = await decoder.decodeAudioData(
+          await response.arrayBuffer(),
+        );
+        if (pack.length !== 30720) return;
+        recordings.set(sw, pack);
+        onReady();
+      } catch {
+        // Maintain the labelled synthesized preset if this download fails.
+      }
+    }),
+  );
+}
 let ctx: AudioContext | undefined,
   out: GainNode,
   bank: AudioBuffer[] = [];
@@ -61,6 +103,16 @@ export function sound(
     code === "NumpadEnter" ||
     code === "Backspace" ||
     code.startsWith("Shift");
+  const pack = recordings.get(sw);
+  if (pack) {
+    const variant =
+      code === "Space" ? 3 : big ? 2 : code.charCodeAt(code.length - 1) % 2;
+    s.buffer = pack;
+    g.gain.value = (vol / 100) * (sw === 1 ? 0.58 : 0.8);
+    s.connect(g).connect(out);
+    s.start(0, slot * (variant * 2 + Number(up)), slot);
+    return;
+  }
   s.buffer = bank[up ? 7 : sw];
   s.playbackRate.value =
     [1.02, 1.14, 0.88, 0.93, 1.09, 0.97, 1.06, 0.91][board] *

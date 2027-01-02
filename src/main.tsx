@@ -39,7 +39,7 @@ import {
   type Key,
 } from "./data";
 import { ready, paint, drawCap, mat, thumb } from "./paint";
-import { sound, unlock } from "./audio";
+import { sound, unlock, loadRecordings, recording, audioLabel } from "./audio";
 import { profileName } from "./keycaps";
 import { Stage, Bus } from "./stage";
 import "@fontsource-variable/noto-sans-kr";
@@ -236,6 +236,10 @@ function App() {
     );
   }
 
+  const [, refreshAudio] = React.useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    void loadRecordings(refreshAudio);
+  }, []);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     ready
@@ -333,6 +337,7 @@ function App() {
     }
   }
   const board = boards[index];
+  const source = recording(sw);
   const W = boardWidth(index);
   const vacant = Object.keys(design.points).filter(
     (code) => design.points[code] === -1,
@@ -650,13 +655,13 @@ function App() {
                   </strong>
                   <span>
                     <i style={{ background: stem[b.sw] }} />
-                    {switches[b.sw]}
+                    {switches[b.sw]} <small>· {audioLabel(b.sw)}</small>
                   </span>
                 </button>
                 <button
                   className="sample"
-                  aria-label={b.name + " 합성음 미리 듣기"}
-                  title="합성음 미리 듣기"
+                  aria-label={b.name + " " + audioLabel(b.sw) + " 미리 듣기"}
+                  title={audioLabel(b.sw) + " 미리 듣기"}
                   onClick={() => sample(i)}
                 >
                   <Volume2 />
@@ -993,7 +998,7 @@ function App() {
                     </button>
                     <button className="info" onClick={() => open("타건 안내")}>
                       <Info />
-                      합성음
+                      {audioLabel(sw)}
                     </button>
                   </div>
                   <div className="volume">
@@ -1059,9 +1064,37 @@ function App() {
                 메뉴를 이동하고 Enter로 선택할 수 있어요. 스위치를 고르면 키보드
                 전체의 소리가 바뀌어요.
               </p>
+              {source ? (
+                <p>
+                  {switches[sw]} 소리는 다른 키보드에서 녹음한 타건을 편집한
+                  예시예요. 선택한 {board.model}의 실측 녹음은 아니에요.
+                  <br />
+                  {source.board} ·{" "}
+                  <a
+                    href={"https://freesound.org/s/" + source.id + "/"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {source.credit} ↗
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href="https://creativecommons.org/publicdomain/zero/1.0/deed.ko"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    CC0 1.0
+                  </a>
+                </p>
+              ) : (
+                <p>
+                  지금 듣는 {switches[sw]} 소리는 Web Audio로 만든 합성음이에요.
+                </p>
+              )}
               <p>
-                모든 타건음은 Web Audio로 만든 합성음이에요. 실제 제품을 녹음한
-                소리와 차이가 있어요.
+                적축·갈축·청축은 스위치별 녹음을 사용해요. 녹음을 불러오기
+                전이나 불러오지 못한 경우, 저소음 적축·회목축과 키캡 교체에는
+                합성음이 나요.
               </p>
               <p>
                 {board.name} · {profileName(index)} 형태의 키캡
