@@ -3,7 +3,8 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RotateCcw, Minus, Plus, Move3d } from "lucide-react";
-import { boards, layout, type Design } from "./data";
+import { hasLocator, capShape } from "./keycaps";
+import { boards, layout, type Design, type Key } from "./data";
 import type { paint } from "./paint";
 
 type Props = {
@@ -17,6 +18,108 @@ function texture(image: HTMLCanvasElement) {
   map.anisotropy = 4;
   return map;
 }
+// A gridded top shares its perimeter with the rounded lip and tapered skirt.
+// Coordinates use +Y toward the function row and +Z out of the switch plate.
+function sculpt(
+  key: Key,
+  index: number,
+  id: number | undefined,
+  w: number,
+  h: number,
+) {
+  const { depth, tilt, corner, inset, dish, spherical, front } = capShape(
+    index,
+    key,
+    id,
+  );
+  const locator = hasLocator(key) && id === undefined;
+  const nx = locator ? 24 : Math.ceil(key.w / 96) * 12,
+    ny = locator ? 48 : Math.ceil(key.h / 96) * 12;
+  const positions: number[] = [],
+    uvs: number[] = [],
+    faces: number[] = [];
+  const topWidth = key.w / 2 - inset,
+    topHeight = key.h / 2 - inset;
+  const art = id !== undefined && id >= 0;
+  const perimeter: number[] = [];
+  function surface(u: number, v: number, edge = 0, drop = 0) {
+    const hw = topWidth + edge,
+      hh = topHeight + edge;
+    // Round off each corner by mapping its little square to a quarter disk.
+    const a = u * hw,
+      b = v * hh;
+    const du = Math.max(0, Math.abs(a) - hw + corner),
+      dv = Math.max(0, Math.abs(b) - hh + corner);
+    const x =
+      a - Math.sign(a) * du * (1 - Math.sqrt(1 - 0.5 * (dv / corner) ** 2));
+    const y =
+      b - Math.sign(b) * dv * (1 - Math.sqrt(1 - 0.5 * (du / corner) ** 2));
+    const bowl =
+      key.code === "Space"
+        ? 1 - v * v
+        : (1 - u * u) * (spherical ? 1 - v * v : 1);
+    const bump = locator
+      ? 2.6 *
+        Math.exp(-(((v + 0.85) * 19) ** 2)) *
+        T.MathUtils.smoothstep(12 - Math.abs(x), 0, 4)
+      : 0;
+    const z = depth + tilt * v - dish * bowl + bump;
+    positions.push(x, y, z * (1 - drop));
+    const tx = key.x + key.w / 2 + (x / hw) * (art ? key.w / 2 - 5 : topWidth);
+    const ty =
+      key.y +
+      (art ? key.h / 2 : 6 + (key.h - 9 - front) / 2) -
+      (y / hh) * (art ? key.h / 2 - 5 : (key.h - 9 - front) / 2);
+    uvs.push(tx / w, 1 - ty / h);
+  }
+  const stride = nx + 1;
+  for (let j = 0; j <= ny; j++)
+    for (let i = 0; i <= nx; i++) {
+      surface((2 * i) / nx - 1, (2 * j) / ny - 1);
+      const n = j * stride + i;
+      if (i < nx && j < ny)
+        faces.push(n, n + 1, n + stride, n + 1, n + stride + 1, n + stride);
+    }
+  for (let i = 0; i < nx; i++) perimeter.push(i);
+  for (let j = 0; j < ny; j++) perimeter.push(j * stride + nx);
+  for (let i = nx; i > 0; i--) perimeter.push(ny * stride + i);
+  for (let j = ny; j > 0; j--) perimeter.push(j * stride);
+  let last = perimeter;
+  for (const [edge, drop] of [
+    [1.6, 0.018],
+    [3, 0.07],
+    [inset - 3, 0.93],
+    [inset - 3, 1],
+  ]) {
+    const ring = perimeter.map((n) => {
+      const offset = positions.length / 3;
+      surface(
+        (2 * (n % stride)) / nx - 1,
+        (2 * Math.floor(n / stride)) / ny - 1,
+        edge,
+        drop,
+      );
+      return offset;
+    });
+    ring.forEach((a, i) => {
+      const j = (i + 1) % ring.length;
+      faces.push(last[i], a, ring[j], last[i], ring[j], last[j]);
+    });
+    last = ring;
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(faces);
+  geometry.computeVertexNormals();
+  geometry.translate(
+    key.x + key.w / 2 - w / 2,
+    h / 2 - key.y - key.h / 2,
+    46.4,
+  );
+  return geometry;
+}
+
 function build({ index, design, layers }: Props) {
   const group = new T.Group();
   const { width: w, height: h } = layers.base;
@@ -51,30 +154,44 @@ function build({ index, design, layers }: Props) {
   // Project each cap's atlas rectangle onto its rounded top. The sides sample
   // the outside rim, so the legends stay on the upper surface.
   const pieces: T.BufferGeometry[] = [];
+  const exposed: T.Vector3[] = [];
+
   for (const key of layout(index)) {
     const id = design.points[key.code];
-    const x = key.x + key.w / 2 - w / 2,
-      y = h / 2 - key.y - key.h / 2;
-    if (id === -1) continue;
-    const depth = id >= 9 ? 63 : 39;
-    const shape = new RoundedBoxGeometry(key.w - 5, key.h - 5, depth, 2, 9);
-    const { position, uv } = shape.attributes;
-    for (let i = 0; i < position.count; i++) {
-      const a = position.getX(i),
-        b = position.getY(i),
-        z = position.getZ(i);
-      const taper = (z / depth + 0.5) * 8;
-      position.setXYZ(i, a * (1 - taper / key.w), b * (1 - taper / key.h), z);
-      const u = key.x + key.w / 2 + a * (1 - 9 / key.w);
-      const v = key.y + key.h / 2 - b * (1 - 11 / key.h);
-      uv.setXY(i, u / w, 1 - v / h);
+    if (id !== -1) pieces.push(sculpt(key, index, id, w, h));
+    else
+      exposed.push(
+        new T.Vector3(key.x + key.w / 2 - w / 2, h / 2 - key.y - key.h / 2, 0),
+      );
+  }
+  // Keep even a fully stripped plate to four instanced switch draw calls.
+  if (exposed.length) {
+    function switches(
+      width: number,
+      height: number,
+      z: number,
+      depth: number,
+      color: string,
+    ) {
+      const instances = new T.InstancedMesh(
+        new RoundedBoxGeometry(width, height, depth, 1, 2),
+        new T.MeshStandardMaterial({ color, roughness: 0.6 }),
+        exposed.length,
+      );
+      const placement = new T.Matrix4();
+      exposed.forEach(({ x, y }, i) =>
+        instances.setMatrixAt(i, placement.makeTranslation(x, y, z)),
+      );
+      group.add(instances);
     }
-    shape.translate(x, y, 46 + depth / 2);
-    pieces.push(shape);
+    switches(65, 65, 51, 10, "#a8acaa");
+    switches(44, 44, 57, 4, "#444346");
+    switches(12, 34, 65, 14, layers.switchColor);
+    switches(34, 12, 65, 14, layers.switchColor);
   }
   const geometry = pieces.length ? mergeGeometries(pieces) : null;
   pieces.forEach((piece) => piece.dispose());
-  if (geometry && pieces.length)
+  if (geometry)
     group.add(
       new T.Mesh(
         geometry,
@@ -170,9 +287,9 @@ export default function Inspect(props: Props) {
     const board = build(props);
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
     camera.position.z = 3000;
-    const light = new T.DirectionalLight(0xfff8ee, 1.65);
+    const light = new T.DirectionalLight(0xfff8ee, 1.55);
     light.position.set(-2, 4, 6);
-    scene.add(board, light, new T.HemisphereLight(0xffffff, 0xe9e6ee, 2.12));
+    scene.add(board, light, new T.HemisphereLight(0xffffff, 0xe9e6ee, 1.78));
     const startX = -0.54,
       startY = -0.31;
     let pitch = startX,
@@ -285,6 +402,7 @@ export default function Inspect(props: Props) {
           null;
       board.traverse((obj) => {
         if (obj instanceof T.Mesh) {
+          if (obj instanceof T.InstancedMesh) obj.dispose();
           obj.geometry.dispose();
           obj.material.map?.dispose();
           obj.material.dispose();

@@ -1,4 +1,5 @@
-import { boards, sets, layout, stem, boardWidth, H, type Design } from "./data";
+import { hasLocator, capShape, capColor } from "./keycaps";
+import { boards, layout, stem, boardWidth, H, type Design } from "./data";
 const image = new Image();
 image.src = import.meta.env.BASE_URL + "tray.png";
 export const ready = image.decode();
@@ -96,8 +97,7 @@ export function drawCap(c: C, i: number) {
 }
 export function paint(index: number, design: Design, sw: number) {
   const board = boards[index],
-    shell = board.shell,
-    colors = sets[design.set]?.cap || board.cap;
+    shell = board.shell;
   const W = boardWidth(index);
   const base = canvas(W, H),
     caps = canvas(W, H);
@@ -201,67 +201,111 @@ export function paint(index: number, design: Design, sw: number) {
     if (w >= 192)
       for (const dx of [27, w - 27])
         box(base, x + dx - 9, y + 30, 18, 30, 4, "#79767a");
+    if (h >= 192)
+      for (const dy of [-60, 60])
+        box(base, center - 14, y + dy + 37, 28, 18, 4, "#79767a");
     base.restore();
     const p = design.points[code];
     if (p === -1) continue;
-    const pop =
-      code === "Escape" ||
-      (index >= 6 && code.startsWith("Arrow")) ||
-      ((index >= 5 || design.set >= 0) && ["Enter", "Space"].includes(code));
-    const color =
-      colors[
-        pop
-          ? 2
-          : k.mod && !(y === 36 && x < 1508 && (x < 608 || x >= 1100))
-            ? 1
-            : 0
-      ];
+    const color = capColor(index, design.set, k);
+    const { corner, inset, front, spherical } = capShape(index, k, p);
+    const top = 6,
+      faceH = h - top - front - 3,
+      faceW = w - 2 * inset;
+    const middle = top + faceH / 2;
     const dark =
       parseInt(color.slice(1, 3), 16) + parseInt(color.slice(3, 5), 16) < 258;
     caps.save();
     caps.translate(x, y);
-    const bg = grad(
-      caps,
-      0,
-      94,
-      shade(color, 15),
-      shade(color, -20),
-      shade(color, -54),
+    // Sloped skirt, rounded lip and dished typing surface.
+    const bottom = shade(
+      color,
+      -Math.min(62, (parseInt(color.slice(1, 3), 16) * 0.36) | 0),
     );
-    box(caps, 2, 2, w - 4, h - 4, 12, bg);
-    let side = caps.createLinearGradient(1, 0, w - 1, 0);
-    side.addColorStop(0, "#fff3");
-    side.addColorStop(10 / w, "#ffffff06");
-    side.addColorStop(1 - 10 / w, "#00000003");
-    side.addColorStop(1, "#0004");
-    box(caps, 2, 2, w - 4, h - 4, 12, side);
-    shadow(caps, 0.19, 4, 3);
     box(
       caps,
-      8,
-      3,
-      w - 16,
-      h - 18,
-      10,
-      grad(caps, 3, 78, shade(color, 46), shade(color, 5), shade(color, -6)),
+      2,
+      2,
+      w - 4,
+      h - 4,
+      corner + 1,
+      grad(caps, 0, h, shade(color, 13), shade(color, -19), bottom),
+    );
+    const side = caps.createLinearGradient(0, 0, w, 0);
+    side.addColorStop(0, "#ffffff23");
+    side.addColorStop(inset / w, "#ffffff06");
+    side.addColorStop(1 - inset / w, "#00000006");
+    side.addColorStop(1, "#0004");
+    box(caps, 2, 2, w - 4, h - 4, corner + 1, side);
+    shadow(caps, 0.22, 4, 3);
+    box(
+      caps,
+      inset - 2,
+      top - 2,
+      faceW + 4,
+      faceH + 4,
+      corner + 2,
+      grad(
+        caps,
+        top,
+        faceH,
+        shade(color, 28),
+        shade(color, 10),
+        shade(color, -10),
+      ),
     );
     shadow(caps);
+    const space = code === "Space";
+    const face = space
+      ? grad(
+          caps,
+          top,
+          faceH,
+          shade(color, -9),
+          shade(color, 11),
+          color,
+          shade(color, -15),
+        )
+      : spherical
+        ? caps.createRadialGradient(
+            w / 2,
+            middle,
+            1,
+            w / 2,
+            middle,
+            Math.max(38, faceW * 0.54),
+          )
+        : caps.createLinearGradient(inset, 0, w - inset, 0);
+    if (!space) {
+      if (spherical) {
+        face.addColorStop(0, shade(color, -10));
+        face.addColorStop(0.75, color);
+        face.addColorStop(1, shade(color, 10));
+      } else {
+        face.addColorStop(0, shade(color, 10));
+        face.addColorStop(0.36, shade(color, -5));
+        face.addColorStop(0.74, color);
+        face.addColorStop(1, shade(color, 7));
+      }
+    }
+    box(caps, inset, top, faceW, faceH, corner, face);
     box(
       caps,
-      9.5,
-      5,
-      w - 19,
-      h - 22,
-      9,
-      grad(caps, 5, 74, shade(color, -5), color, shade(color, 7)),
+      inset,
+      top,
+      faceW,
+      faceH,
+      corner,
+      grad(caps, top, faceH, "#0000000b", "#ffffff00", "#ffffff14"),
     );
-    caps.translate(0, (h - 96) / 2);
+    caps.translate(0, middle - 42);
     if (p >= 0) {
       const s = Math.min(w - 6, 90);
-      caps.translate((w - s) / 2, 2);
+      caps.translate((w - s) / 2, 45 - middle);
       point(caps, p, s, 90);
     } else {
-      caps.fillStyle = dark || color === "#dc4336" ? "#fafafa" : "#27262a";
+      caps.fillStyle =
+        dark || (index === 0 && design.set < 0) ? "#fafafa" : "#27262a";
       caps.textBaseline = "middle";
       function txt(
         str: string,
@@ -271,30 +315,68 @@ export function paint(index: number, design: Design, sw: number) {
         align: CanvasTextAlign = "center",
       ) {
         caps.textAlign = align;
-        caps.font = "600 " + size + "px Arial, sans-serif";
-        caps.fillText(str, left, top);
+        caps.font =
+          (index === 0 ? "600 " : "500 ") + size + "px Arial, sans-serif";
+        caps.fillText(str, left, top, faceW - 5);
       }
+      const centered = index === 0 || index === 1 || index === 4;
       if (label.includes("\n")) {
-        const [a, b] = label.split("\n");
-        txt(a, 31, 29, 29);
-        txt(b, 62, 57, 20);
-      } else if (!k.mod && code !== "Space") {
-        txt(label.replace("：", ":"), w / 2, 42, 26);
-      } else
+        const [latin, hangul] = label.split("\n");
+        txt(latin, centered ? 48 : 29, centered ? 35 : 26, centered ? 30 : 26);
+        caps.globalAlpha = 0.78;
+        txt(hangul, centered ? 48 : 65, centered ? 60 : 57, 18);
+        caps.globalAlpha = 1;
+      } else if (!k.mod && label.length === 2) {
+        const [normal, shifted] = label.replace("：", ":");
+        txt(shifted, centered ? 48 : 29, 25, 21);
+        txt(normal, centered ? 48 : 29, 56, 23);
+      } else if (/^Numpad[0-9]$/.test(code)) {
+        const sub = [
+          "Ins",
+          "End",
+          "↓",
+          "PgDn",
+          "←",
+          "",
+          "→",
+          "Home",
+          "↑",
+          "PgUp",
+        ];
+        txt(label, 28, 26, 24);
+        txt(sub[+label], 51, 57, 16);
+      } else if (code.startsWith("Arrow")) {
+        txt(label, w / 2, 42, 34);
+      } else if (!space) {
+        const text =
+          code === "ShiftLeft" || code === "ShiftRight"
+            ? "⇧ Shift"
+            : code === "Backspace"
+              ? "← Backspace"
+              : code === "Enter"
+                ? "↵ Enter"
+                : label;
+        const left = !centered && w >= 144;
         txt(
-          label,
-          w / 2,
-          43,
-          code.startsWith("Arrow")
-            ? 38
-            : code.startsWith("F") || label.length < 4
-              ? 23
-              : 21,
+          text,
+          left ? inset + 9 : w / 2,
+          42,
+          code.startsWith("Numpad") && label.length === 1
+            ? 29
+            : label.length < 4
+              ? 21
+              : 18,
+          left ? "left" : "center",
         );
+      }
+      if (hasLocator(k)) {
+        box(caps, w / 2 - 11, 42 + faceH / 2 - 6, 22, 3, 1.5, "#0005");
+        box(caps, w / 2 - 11, 42 + faceH / 2 - 7, 22, 2, 1, "#fff9");
+      }
     }
     caps.restore();
   }
-  return { base: base.canvas, caps: caps.canvas };
+  return { base: base.canvas, caps: caps.canvas, switchColor: stem[sw] };
 }
 const previews = new Map<number, HTMLCanvasElement>();
 export function thumb(el: HTMLCanvasElement, index: number, design: Design) {

@@ -21,3 +21,10 @@ Node 22.12 이상에서 `npm ci` 후 `npm run dev`로 시작한다. `npm run bui
 - `python tests/frames.py`는 1400×900 창에서 100프레임씩 requestAnimationFrame 간격, 합성 이벤트 처리 시간과 다음 콜백까지의 시간을 측정한다. normal은 매 3프레임, stress는 매 프레임 A·S·D를 함께 누르거나 뗀다. 소리 출력 지연이나 실제 화면 표시 시각 측정은 포함하지 않는다.
 
 첫 화면은 정적 캔버스 미리보기를 쓰고 상세 화면에서 하드웨어 가속 가능 시 Three.js를 불러온다. 소프트웨어 환경에서는 키별 캔버스로 그린다. 해시 경로 #/keyboard/5는 독거미 F87 Pro, #/keyboard/6과 #/keyboard/7은 각각 F75와 F99다.
+
+## 키캡 표현
+키 피치 96을 기준으로 각 행의 높이·기울기·윗면 곡률을 근사한다. 수치는 실측값이 아니다. OSA는 구면, OEM과 Cherry는 원통형 홈을 사용하며 스페이스바는 볼록하다. 시뮬레이터의 한글 병기와 장식 키캡은 자체 구성이다. M3는 베어본이라 예시 세트를 사용한다.
+
+- [Keychron V3 Max](https://www.keychron.com/products/keychron-v3-max-qmk-via-wireless-custom-mechanical-keyboard), [MonsGeek M3](https://www.monsgeek.com/product/m3/), [LUMINKEY80 V1](https://www.luminkey.com/products/luminkey80-80-hot-swappable-custom-mechanical-keyboard)
+- [AULA F87 Pro](https://epomaker.com/products/epomaker-aula-f87-pro), [F75](https://epomaker.com/products/epomaker-aula-f75), [F99](https://epomaker.com/products/epomaker-aula-f99)
+- `python tests/keycaps.py`로 세 형상의 안내와 3D 보기에서 키캡 제거 및 복귀를 확인한다.

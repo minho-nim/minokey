@@ -1,3 +1,4 @@
+import { capShape } from "./keycaps";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useMemo, useLayoutEffect } from "react";
 import * as T from "three";
@@ -22,7 +23,7 @@ function surfaces(index: number, design: Design) {
   for (const k of ls) {
     const p = design.points[k.code];
     rects.push(k.x, H - k.y - k.h, k.w, k.h);
-    heights.push(p === -1 ? 0 : p >= 9 ? 59 : 32);
+    heights.push(p === -1 ? 0 : capShape(index, k, p).depth);
   }
   geo.setAttribute(
     "rect",
@@ -60,7 +61,7 @@ function Model({ index, design, layers, bus }: RenderProps) {
  vec2 edge=min(uv,1.-uv)*rect.zw;
  float bevel=smoothstep(0.,12.,min(edge.x,edge.y));
  float dome=max(0.,1.-length(uv-.5)*2.);
- float z=heightKey>40.?32.*bevel+27.*dome:heightKey*bevel;
+ float z=heightKey*bevel;
  lighting=1.-max(travel,0.)*.5+(.48-uv.x)*.04*dome;
  // Keep the lower edge anchored while the front face sinks into the case.
  p.y+=z*.08-uv.y*rect.w*.14*travel;

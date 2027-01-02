@@ -40,6 +40,7 @@ import {
 } from "./data";
 import { ready, paint, drawCap, mat, thumb } from "./paint";
 import { sound, unlock } from "./audio";
+import { profileName } from "./keycaps";
 import { Stage, Bus } from "./stage";
 import "@fontsource-variable/noto-sans-kr";
 import "./style.css";
@@ -1059,8 +1060,17 @@ function App() {
                 전체의 소리가 바뀌어요.
               </p>
               <p>
-                제품별 외형을 참고한 가상 모델이에요. 모든 타건음은 합성음이며
-                실제 제품과 차이가 있어요.
+                모든 타건음은 Web Audio로 만든 합성음이에요. 실제 제품을 녹음한
+                소리와 차이가 있어요.
+              </p>
+              <p>
+                {board.name} · {profileName(index)} 형태의 키캡
+                {index === 2 ? " 예시 세트" : ""}
+                {index === 2 &&
+                  " (M3는 키캡이 포함되지 않은 베어본 모델이에요.)"}
+                <br />
+                제품 사진을 참고해 높이와 곡면을 표현했어요. 색상과 한글 각인은
+                판매 사양에 따라 다를 수 있어요.
               </p>
               <p>
                 한글은 기기의 한글 입력기를 사용하세요. 입력 내용은 저장하지
@@ -1071,33 +1081,37 @@ function App() {
           {panel === "기본 키캡 세트" && (
             <>
               <div className="sets">
-                {[{ name: "제품 기본", cap: board.cap }, ...sets].map(
-                  ({ name, cap }, i) => (
-                    <button
-                      key={name}
-                      onClick={() => {
-                        const points = keep
-                          ? Object.fromEntries(
-                              Object.entries(design.points).filter(
-                                ([, id]) => id >= 0,
-                              ),
-                            )
-                          : {};
-                        apply({ set: i - 1, points });
-                        open("");
-                        sound(index, 6, vol, "");
-                      }}
-                    >
-                      <span>
-                        {cap.map((color, j) => (
-                          <i key={j} style={{ background: color }} />
-                        ))}
-                      </span>
-                      {name}
-                      {design.set === i - 1 && <Check />}
-                    </button>
-                  ),
-                )}
+                {[
+                  {
+                    name: index === 2 ? "예시 세트" : "제품 기본",
+                    cap: board.cap,
+                  },
+                  ...sets,
+                ].map(({ name, cap }, i) => (
+                  <button
+                    key={name}
+                    onClick={() => {
+                      const points = keep
+                        ? Object.fromEntries(
+                            Object.entries(design.points).filter(
+                              ([, id]) => id >= 0,
+                            ),
+                          )
+                        : {};
+                      apply({ set: i - 1, points });
+                      open("");
+                      sound(index, 6, vol, "");
+                    }}
+                  >
+                    <span>
+                      {cap.map((color, j) => (
+                        <i key={j} style={{ background: color }} />
+                      ))}
+                    </span>
+                    {name}
+                    {design.set === i - 1 && <Check />}
+                  </button>
+                ))}
               </div>
               <label className="keep">
                 <input

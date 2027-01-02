@@ -3,7 +3,7 @@ export const boards = [
     brand: "키크론_Keychron",
     model: "V3 Max",
     shell: "#26272b",
-    cap: ["#474b53", "#24252b", "#dc4336"],
+    cap: ["#64758c", "#394759", "#d94d49"],
     sw: 0,
   },
   {
@@ -24,7 +24,7 @@ export const boards = [
     brand: "루민키_LUMINKEY",
     model: "80 V1",
     shell: "#e2d7bd",
-    cap: ["#f4ead5", "#b8ad98", "#dfa949"],
+    cap: ["#ede7dd", "#c0b6a7", "#dca3a7"],
     sw: 0,
   },
   {
@@ -38,7 +38,7 @@ export const boards = [
     brand: "독거미_AULA",
     model: "F87 Pro",
     shell: "#eeeae2",
-    cap: ["#faf6eb", "#c4c4c6", "#a6c7e5"],
+    cap: ["#f6f6fa", "#363e4b", "#708bb0"],
     sw: 4,
   },
   {
