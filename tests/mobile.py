@@ -22,7 +22,7 @@ with sync_playwright() as p:
 
     import sys
     page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/')
-    tap('독거미_AULA F87 Pro 합성음 미리 듣기')
+    tap('독거미_AULA F87 Pro 스위치 녹음 미리 듣기')
     tap('독거미_AULA F87 Pro')
     page.wait_for_selector('.keyboard')
     page.wait_for_timeout(400)

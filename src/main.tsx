@@ -229,7 +229,7 @@ function App() {
     samples.current = ["KeyA", "KeyS", "Space"].flatMap((code, n) =>
       [false, true].map((up) =>
         window.setTimeout(
-          () => sound(i, boards[i].sw, vol || previous.current, code, up),
+          () => sound(boards[i].sw, vol || previous.current, code, up),
           n * 145 + (up ? 75 : 0),
         ),
       ),
@@ -346,7 +346,7 @@ function App() {
     if (pressIds.current.has(id)) return;
     pressIds.current.set(id, code);
     bus.press(code, true);
-    sound(index, sw, vol, code);
+    sound(sw, vol, code);
   }
   function lift(id: string) {
     const code = pressIds.current.get(id);
@@ -354,7 +354,7 @@ function App() {
     pressIds.current.delete(id);
     if (!Array.from(pressIds.current.values()).includes(code)) {
       bus.press(code, false);
-      sound(index, sw, vol, code, true);
+      sound(sw, vol, code, true);
     }
   }
   useLayoutEffect(() => {
@@ -466,7 +466,6 @@ function App() {
       historyList(hist.slice(0, -1));
       select([]);
       setTool(null);
-      sound(index, 6, vol, "");
     }
   }
   function pick(id: number) {
@@ -479,7 +478,6 @@ function App() {
       if (cap === -2) delete points[code];
       else points[code] = cap;
     apply({ ...design, points });
-    sound(index, cap === -1 ? 5 : 6, vol, "");
   }
   function start(e: React.PointerEvent<HTMLButtonElement>, k: Key) {
     if (e.button !== 0) return;
@@ -655,11 +653,15 @@ function App() {
                   </strong>
                   <span>
                     <i style={{ background: stem[b.sw] }} />
-                    {switches[b.sw]} <small>· {audioLabel(b.sw)}</small>
+                    {switches[b.sw]}{" "}
+                    <small>
+                      · {recording(b.sw) ? "녹음" : audioLabel(b.sw)}
+                    </small>
                   </span>
                 </button>
                 <button
                   className="sample"
+                  disabled={!recording(b.sw)}
                   aria-label={b.name + " " + audioLabel(b.sw) + " 미리 듣기"}
                   title={audioLabel(b.sw) + " 미리 듣기"}
                   onClick={() => sample(i)}
@@ -965,23 +967,23 @@ function App() {
               <section className="dock audio">
                 {picker && (
                   <div className="picker">
-                    {(board.sw === 4 ? [4, 0, 1, 2, 3] : [0, 1, 2, 3]).map(
-                      (i) => (
-                        <button
-                          key={i}
-                          aria-pressed={i === sw}
-                          onClick={() => {
-                            switchTo(i);
-                            sound(index, i, vol, "KeyA");
-                            expand(false);
-                          }}
-                        >
-                          <SwitchIcon id={i} />
-                          {switches[i]}
-                          {i === sw && <Check />}
-                        </button>
-                      ),
-                    )}
+                    {switches.map((name, i) => (
+                      <button
+                        disabled={!recording(i)}
+                        title={recording(i)?.board ?? audioLabel(i)}
+                        key={i}
+                        aria-pressed={i === sw}
+                        onClick={() => {
+                          switchTo(i);
+                          sound(i, vol, "KeyA");
+                          expand(false);
+                        }}
+                      >
+                        <SwitchIcon id={i} />
+                        {name}
+                        {i === sw && <Check />}
+                      </button>
+                    ))}
                   </div>
                 )}
                 <div className="controls">
@@ -1088,13 +1090,13 @@ function App() {
                 </p>
               ) : (
                 <p>
-                  지금 듣는 {switches[sw]} 소리는 Web Audio로 만든 합성음이에요.
+                  {switches[sw]} 녹음이 준비되지 않아 현재 무음이에요. 다른
+                  녹음을 선택하거나 페이지를 새로고침해 주세요.
                 </p>
               )}
               <p>
-                적축·갈축·청축은 스위치별 녹음을 사용해요. 녹음을 불러오기
-                전이나 불러오지 못한 경우, 저소음 적축·회목축과 키캡 교체에는
-                합성음이 나요.
+                실제 타건 녹음만 재생해요. 키캡 교체와 녹음을 불러오지 못한
+                경우에는 소리가 나지 않아요.
               </p>
               <p>
                 {board.name} · {profileName(index)} 형태의 키캡
@@ -1133,7 +1135,6 @@ function App() {
                         : {};
                       apply({ set: i - 1, points });
                       open("");
-                      sound(index, 6, vol, "");
                     }}
                   >
                     <span>

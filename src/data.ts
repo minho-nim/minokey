@@ -1,3 +1,4 @@
+import { sources } from "./audio";
 export const boards = [
   {
     brand: "키크론_Keychron",
@@ -58,8 +59,8 @@ export const boards = [
     width: 1960,
   },
 ].map((board) => ({ ...board, name: board.brand + " " + board.model }));
-export const switches = ["적축", "갈축", "청축", "저소음 적축", "회목축"];
-export const stem = ["#d44d46", "#a16645", "#418eda", "#ce8286", "#777578"];
+export const switches = sources.map((s) => s.name);
+export const stem = sources.map((s) => s.color);
 export const sets = [
   { name: "흑백", cap: ["#faf9f5", "#292932", "#3a3a41"] },
   { name: "레트로 베이지", cap: ["#f1e4cf", "#bda88f", "#d97d4c"] },

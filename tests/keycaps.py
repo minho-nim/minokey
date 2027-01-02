@@ -19,7 +19,7 @@ with sync_playwright() as p:
         page.keyboard.press(number)
         page.locator('.info').click()
         info = page.inner_text('dialog')
-        assert profile in info and '합성음' in info
+        assert profile in info and '실제 타건 녹음' in info
         click('닫기')
         click('키캡 교체')
         page.keyboard.press('f')

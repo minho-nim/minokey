@@ -1407,3 +1407,46 @@ dialog[aria-label="배경 선택"] {
     font-size: 12px;
   }
 }
+.picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.picker button {
+  font-size: 14px;
+  white-space: normal;
+  word-break: keep-all;
+}
+.product span i {
+  border: 1px solid #ffffff60;
+}
+@media (max-width: 1000px) {
+  .picker {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .picker button {
+    font-size: clamp(10px, 2.7vw, 13px);
+    padding: 4px 0;
+  }
+  .choose b {
+    margin: 0;
+  }
+  .choose {
+    gap: 5px;
+  }
+  .info {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  .info svg {
+    display: none;
+  }
+  .choose {
+    font-size: 13px;
+  }
+  .choose .mechanism {
+    width: 30px;
+  }
+}

@@ -5,7 +5,7 @@
 기계식 키보드 8대를 골라 타건하고, 키캡을 바꾼 뒤 나만의 조합을 보관하는 웹앱입니다.
 
 ## 개발 환경
-Node 22.12 이상에서 `npm ci` 후 `npm run dev`로 시작한다. `npm run build`는 타입 검사 후 정적 배포용 dist를 만든다. 브라우저 저장소에만 조합을 저장한다. 실제 제품의 외형을 참고한 시뮬레이션이며 적축·갈축·청축은 [CC0 스위치 녹음](public/sounds/SOURCES.md)을 사용한다. 나머지 효과와 녹음 로딩 실패 시에는 Web Audio 합성음을 재생한다. 키캡 트레이는 기획 단계에서 제작한 시안을 사용한다.
+Node 22.12 이상에서 `npm ci` 후 `npm run dev`로 시작한다. `npm run build`는 타입 검사 후 정적 배포용 dist를 만든다. 브라우저 저장소에만 조합을 저장한다. 실제 제품의 외형을 참고한 시뮬레이션이며 다른 키보드에서 수집한 [CC0 타건 녹음 8개](public/sounds/SOURCES.md)만 재생한다. 키캡 교체 중이거나 녹음이 준비되지 않은 경우 무음이다. 키캡 트레이는 기획 단계에서 제작한 시안을 사용한다.
 
 ## 점검
 `python3 -m http.server 3000 --directory dist` 실행 후 Python Playwright와 /usr/bin/chromium이 있는 환경에서 아래 명령을 사용한다.
@@ -13,7 +13,7 @@ Node 22.12 이상에서 `npm ci` 후 `npm run dev`로 시작한다. `npm run bui
 - `python tests/smoke.py`는 화면과 저장 흐름을 점검한다. 캡처는 /tmp에 둔다.
 - `python tests/smoke.py gpu`는 소프트웨어 WebGL에서도 Three.js 경로를 요청한다.
 - `python tests/keyboard.py`는 숫자 키로 모델을 연 뒤 동시 입력, 메뉴 이동, 글 입력과 키캡 교체를 확인한다.
-- `python tests/recordings.py`는 세 녹음의 재생 구간, 출처 표시, 합성음 전환과 다운로드 실패 시 대체 동작을 확인한다.
+- `python tests/recordings.py`는 녹음 8개의 재생 구간, 출처 표시, 키캡 교체와 다운로드 실패 시 무음 동작을 확인한다.
 - `python tests/mobile.py`는 모바일 전체 배열 표시, 터치 시 키 눌림과 복귀, 키캡 교체를 확인한다.
 - `python tests/desks.py`는 세 배경과 선택 유지, 키캡 교체 및 3D 보기 연동을 확인한다.
 - `python tests/orbit.py`는 3D 보기에서 마우스·터치·방향키 회전과 닫은 후 타건을 확인한다. 3D 보기는 WebGL 2를 사용하며 밑면과 포트는 공통 디자인이다.
